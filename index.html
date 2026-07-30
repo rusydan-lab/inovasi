@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <title>Sistem Pemarkahan Inovasi 2026</title>
+    
+    <!-- PWA / Favicon Logos -->
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/mZVBVg3Y/2.png">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/mZVBVg3Y/2.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Inovasi DOA">
+    
+    <!-- Tailwind CSS (CDN for quick setup) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for Dashboard Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Phosphor Icons (Professional UI Icons) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Google Fonts: Inter (Clean Corporate Typeface) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS Lanjutan untuk PWA / UX Responsif -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Custom Scrollbar for Desktop (Hidden on mobile via touch scrolling) */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .fade-in { animation: fadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast notification UI */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #15803d; /* green-700 */
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            font-weight: 500;
+        }
+        #toast.show {
+            visibility: visible;
+            animation: fadein 0.4s, fadeout 0.4s 2.5s forwards;
+        }
+        @keyframes fadein {
+            from { bottom: 0; opacity: 0; }
+            to { bottom: 30px; opacity: 1; }
+        }
+        @keyframes fadeout {
+            from { bottom: 30px; opacity: 1; }
+            to { bottom: 0; opacity: 0; visibility: hidden; }
+        }
+        
+        /* Input Focus Glow */
+        input:focus { outline: none; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.3); }
+    </style>
+</head>
+<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- LOGIN VIEW -->
+    <div id="login-view" class="flex-1 flex items-center justify-center bg-slate-900 p-4 absolute inset-0 z-50 transition-opacity duration-500">
+        <!-- Latar belakang abstrak -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-20">
+            <div class="absolute -top-[20%] -right-[10%] w-[50%] h-[50%] rounded-full bg-yellow-500 blur-3xl"></div>
+            <div class="absolute -bottom-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-500 blur-3xl"></div>
+        </div>
+        
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in relative z-10 border border-slate-700/50">
+            <div class="bg-slate-800 p-8 text-center border-b-[6px] border-yellow-500 relative">
+                <!-- Logo Rasmi -->
+                <div class="flex justify-center items-center gap-4 mb-5">
+                    <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Jata Negara" class="h-20 w-auto drop-shadow-md object-contain">
+                    <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA Kelantan" class="h-20 w-auto drop-shadow-md object-contain">
+                </div>
+                
+                <h1 class="text-2xl font-extrabold text-white uppercase tracking-widest">Jabatan Pertanian</h1>
+                <p class="text-slate-300 text-sm mt-2 font-medium">Sistem Pemarkahan Anugerah Inovasi</p>
+                <div class="absolute top-4 right-4 bg-yellow-500 text-slate-900 text-[10px] font-black px-2 py-1 rounded shadow-sm">2026</div>
+            </div>
+            <div class="p-8">
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">ID Pengguna / Juri</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="ph ph-user text-slate-400 text-xl"></i>
+                            </div>
+                            <input type="text" id="login-id" required class="block w-full pl-11 pr-3 py-3.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-semibold focus:border-yellow-500 transition-colors" placeholder="Contoh: J001">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kod Akses</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="ph ph-lock-key text-slate-400 text-xl"></i>
+                            </div>
+                            <input type="password" id="login-pass" required class="block w-full pl-11 pr-3 py-3.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-semibold focus:border-yellow-500 transition-colors" placeholder="••••">
+                        </div>
+                    </div>
+                    <div id="login-error" class="text-red-500 text-sm font-medium text-center hidden bg-red-50 p-2 rounded-md">ID atau Kod Akses tidak sah.</div>
+                    
+                    <button type="submit" class="w-full flex justify-center items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-900 font-bold py-3.5 px-4 rounded-lg shadow-lg transition-all active:scale-[0.98]">
+                        <span class="text-base tracking-wide">Log Masuk Sistem</span>
+                        <i class="ph-bold ph-arrow-right text-lg"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Login Footer -->
+        <div class="absolute bottom-6 left-0 right-0 text-center z-10">
+            <p class="text-slate-400/80 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="main-app" class="hidden flex-col h-screen w-full">
+        
+        <!-- Header / Navbar Desktop & Mobile -->
+        <header class="bg-slate-900 text-white shadow-md z-20 shrink-0">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center gap-3">
+                        <!-- Logo Rasmi (Saiz Kecil di Navbar) -->
+                        <div class="flex items-center gap-2 bg-white/5 p-1.5 rounded-lg border border-white/10">
+                            <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Jata" class="h-7 w-auto object-contain">
+                            <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA" class="h-7 w-auto object-contain">
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg leading-tight hidden sm:block tracking-wide">Sistem Inovasi <span class="text-yellow-500">Pertanian</span></h1>
+                            <h1 class="font-bold text-lg leading-tight sm:hidden tracking-wide">Inovasi <span class="text-yellow-500">2026</span></h1>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right hidden md:block">
+                            <p class="text-sm font-bold text-white" id="user-name-display">Nama Juri</p>
+                            <p class="text-xs text-yellow-500 font-medium">Panel Penilai</p>
+                        </div>
+                        <button id="btn-logout" class="p-2 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 transition-colors border border-slate-700">
+                            <i class="ph-bold ph-power text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Modul Tab (Pegawai / Petani / Dashboard) -->
+        <nav class="bg-white border-b border-slate-200 shrink-0 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex space-x-1 py-3" id="nav-tabs">
+                    <button data-target="view-pegawai" class="nav-btn juri-only active px-5 py-2.5 rounded-md text-sm font-bold transition-all bg-slate-800 text-white shadow-sm flex items-center gap-2 whitespace-nowrap">
+                        <i class="ph-fill ph-briefcase text-lg text-yellow-500"></i> Kategori Pegawai
+                    </button>
+                    <button data-target="view-petani" class="nav-btn juri-only px-5 py-2.5 rounded-md text-sm font-bold transition-all text-slate-500 hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap">
+                        <i class="ph-fill ph-tractor text-lg text-green-600"></i> Kategori Petani
+                    </button>
+                    
+                    <!-- Tab Khas Admin -->
+                    <button data-target="view-admin" class="nav-btn admin-only hidden px-5 py-2.5 rounded-md text-sm font-bold transition-all text-slate-500 hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap">
+                        <i class="ph-fill ph-gear text-lg text-purple-600"></i> Tetapan Data
+                    </button>
+
+                    <!-- Pembahagi -->
+                    <div class="w-px h-8 bg-slate-200 mx-2 self-center hidden sm:block"></div>
+                    
+                    <button data-target="view-overview" class="nav-btn px-5 py-2.5 rounded-md text-sm font-bold transition-all text-slate-500 hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap ml-auto">
+                        <i class="ph-fill ph-chart-pie-slice text-lg text-blue-600"></i> Papan Pemuka
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Ruangan Kandungan Utama (Scrollable) -->
+        <main class="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8 relative">
+            <div class="max-w-7xl mx-auto pb-20"> <!-- pb-20 untuk padding bawah telefon -->
+                
+                <!-- VIEW 1 & 2: BORANG PEMARKAHAN PEGAWAI & PETANI -->
+                <div id="scoring-container" class="fade-in max-w-4xl mx-auto">
+                    
+                    <!-- Kad Pemilihan Peserta -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-6">
+                        <label class="block text-sm font-extrabold text-slate-800 mb-2 uppercase tracking-wider" id="lbl-peserta">
+                            Peserta (<span id="txt-kategori" class="text-yellow-600">Pegawai</span>)
+                        </label>
+                        <div class="relative">
+                            <select id="select-peserta" class="w-full appearance-none bg-slate-50 border-2 border-slate-200 text-slate-900 rounded-lg focus:border-yellow-500 block p-3.5 font-semibold text-base outline-none cursor-pointer transition-colors">
+                                <option value="">-- Ketik untuk pilih peserta --</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                <i class="ph-bold ph-caret-down text-lg"></i>
+                            </div>
+                        </div>
+
+                        <!-- Info Projek Peserta (Ditunjukkan selepas pilih) -->
+                        <div id="peserta-info" class="mt-5 hidden flex-col sm:flex-row gap-4 p-5 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg border border-slate-700 shadow-inner">
+                            <div class="bg-white/10 p-3 rounded-md shrink-0 flex items-center justify-center">
+                                <i class="ph-fill ph-lightbulb text-3xl text-yellow-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 uppercase font-bold tracking-widest mb-1">Tajuk Inovasi</p>
+                                <p class="text-lg font-bold text-white leading-tight" id="info-tajuk">-</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Borang Pemarkahan Kriteria (Dijana secara dinamik) -->
+                    <div id="form-container" class="hidden">
+                        <div class="bg-slate-900 rounded-t-xl p-5 flex justify-between items-center text-white border-b-4 border-yellow-500">
+                            <h2 class="font-bold text-lg flex items-center gap-2"><i class="ph-fill ph-clipboard-text text-xl"></i> Skema Markah</h2>
+                            <div class="text-right bg-slate-800 px-4 py-2 rounded-lg border border-slate-700">
+                                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Markah Penuh</p>
+                                <p class="text-2xl font-black text-yellow-500 leading-none"><span id="live-total">0</span><span class="text-sm font-bold text-slate-300"> / 100</span></p>
+                            </div>
+                        </div>
+                        
+                        <form id="scoring-form" class="bg-white rounded-b-xl shadow-md border-x border-b border-slate-200 p-4 sm:p-8">
+                            
+                            <!-- Bekas Soalan Kriteria -->
+                            <div id="criteria-list" class="space-y-4">
+                                <!-- JS akan masukkan div kriteria di sini -->
+                            </div>
+
+                            <div class="mt-10 pt-6 border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-3">
+                                <button type="button" id="btn-reset" class="w-full sm:w-auto px-6 py-3.5 bg-slate-100 text-slate-600 font-bold rounded-lg hover:bg-slate-200 transition-colors">Set Semula</button>
+                                <button type="submit" class="w-full sm:w-auto px-8 py-3.5 bg-yellow-500 hover:bg-yellow-400 text-slate-900 font-extrabold rounded-lg shadow-lg shadow-yellow-500/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                                    <i class="ph-bold ph-floppy-disk text-lg"></i> Simpan Markah
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Placeholder visual ketika tiada peserta dipilih -->
+                    <div id="empty-state" class="text-center py-24 px-4 fade-in">
+                        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-slate-100 text-slate-300 mb-5 shadow-inner">
+                            <i class="ph-fill ph-cursor-click text-4xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800">Sedia Untuk Menilai</h3>
+                        <p class="text-slate-500 mt-2 max-w-sm mx-auto text-sm">Sila ketik kotak pilihan di atas untuk memilih nama dan memulakan sesi penilaian.</p>
+                    </div>
+
+                </div>
+
+                <!-- VIEW 4: ADMIN TETAPAN (BARU) -->
+                <div id="view-admin" class="hidden fade-in space-y-6 max-w-4xl mx-auto">
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h2 class="text-xl font-bold text-slate-900 mb-4 border-b pb-2"><i class="ph-fill ph-users text-purple-500"></i> Tambah Juri Baru</h2>
+                        <form id="form-add-juri" class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="new-juri-id" placeholder="ID (Cth: J006)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none flex-1">
+                            <input type="text" id="new-juri-nama" placeholder="Nama Penuh" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none flex-1">
+                            <input type="text" id="new-juri-kod" placeholder="Passcode (Cth: 1234)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none w-full sm:w-32">
+                            <button type="submit" class="bg-purple-600 text-white font-bold px-6 py-3 rounded-lg hover:bg-purple-700 shadow-md">Tambah</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h2 class="text-xl font-bold text-slate-900 mb-4 border-b pb-2"><i class="ph-fill ph-user-list text-purple-500"></i> Tambah Peserta Baru</h2>
+                        <form id="form-add-peserta" class="flex flex-col gap-3">
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <input type="text" id="new-peserta-id" placeholder="ID (Cth: P010)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none sm:w-1/3">
+                                <select id="new-peserta-kat" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none sm:w-1/3 bg-white">
+                                    <option value="Pegawai">Pegawai</option>
+                                    <option value="Petani">Petani</option>
+                                </select>
+                            </div>
+                            <input type="text" id="new-peserta-tajuk" placeholder="Tajuk Projek Inovasi" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none w-full">
+                            <input type="text" id="new-peserta-nama" placeholder="Nama Calon / Kumpulan" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none w-full">
+                            <button type="submit" class="bg-purple-600 text-white font-bold px-6 py-3 rounded-lg hover:bg-purple-700 w-full sm:w-auto self-end shadow-md">Tambah Peserta</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h2 class="text-xl font-bold text-slate-900 mb-4 border-b pb-2"><i class="ph-fill ph-list-plus text-purple-500"></i> Tambah Kriteria Markah</h2>
+                        <form id="form-add-kriteria" class="flex flex-col gap-3">
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <input type="text" id="new-krit-id" placeholder="ID (Cth: PEG_6A)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none sm:w-1/3">
+                                <select id="new-krit-kat" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none sm:w-1/3 bg-white">
+                                    <option value="Pegawai">Pegawai</option>
+                                    <option value="Petani">Petani</option>
+                                </select>
+                                <input type="text" id="new-krit-kod" placeholder="Kod (Cth: 6a)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none sm:w-1/3">
+                            </div>
+                            <input type="text" id="new-krit-desc" placeholder="Penerangan Kriteria Soalan" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none w-full">
+                            <input type="number" id="new-krit-max" placeholder="Wajaran Penuh (Cth: 10)" required class="border border-slate-300 p-3 rounded-lg focus:border-purple-500 outline-none w-full sm:w-1/3">
+                            <button type="submit" class="bg-purple-600 text-white font-bold px-6 py-3 rounded-lg hover:bg-purple-700 w-full sm:w-auto self-end shadow-md">Tambah Kriteria</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: PAPAN PEMUKA KEPUTUSAN (ADMIN / OVERVIEW) -->
+                <div id="view-overview" class="hidden fade-in space-y-6">
+                    
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-slate-900">Papan Pemuka Langsung</h2>
+                            <p class="text-slate-500 font-medium text-sm mt-1">Pemantauan markah juri dan kedudukan terkini (Real-time).</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="bg-slate-100 p-1 rounded-lg flex border border-slate-200">
+                                <button id="dash-btn-pegawai" class="px-4 py-2 rounded-md text-sm font-bold bg-white text-slate-900 shadow-sm">Pegawai</button>
+                                <button id="dash-btn-petani" class="px-4 py-2 rounded-md text-sm font-bold text-slate-500 hover:text-slate-900">Petani</button>
+                            </div>
+                            <button onclick="Dashboard.loadData()" class="p-2.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 transition-colors" title="Segar Semula (Refresh)">
+                                <i class="ph-bold ph-arrows-clockwise text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kad Kedudukan Top 3 (Medal) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="top-3-container">
+                        <!-- Disuntik melalui JS -->
+                    </div>
+
+                    <!-- Ruangan Carta & Senarai Lengkap -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Carta Bar -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <h3 class="text-sm font-extrabold text-slate-800 mb-4 uppercase tracking-wider flex items-center gap-2"><i class="ph-fill ph-chart-bar text-blue-500 text-lg"></i> Perbandingan Skor Purata (%)</h3>
+                            <div class="relative h-72 w-full">
+                                <canvas id="scoreChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Senarai Kedudukan (Leaderboard) -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <h3 class="text-sm font-extrabold text-slate-800 mb-4 uppercase tracking-wider flex items-center gap-2"><i class="ph-fill ph-list-numbers text-yellow-500 text-lg"></i> Kedudukan Keseluruhan</h3>
+                            <div class="space-y-2 overflow-y-auto max-h-72 custom-scrollbar pr-2" id="leaderboard-list">
+                                <!-- Disuntik melalui JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+        
+        <!-- Main App Footer -->
+        <footer class="bg-white border-t border-slate-200 py-3 shrink-0 text-center z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+            <p class="text-slate-500 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Sistem Notifikasi Terapung (Toast) -->
+    <div id="toast"><i class="ph-bold ph-check-circle text-lg align-middle"></i> <span class="alignmiddle ml-1">Markah berjaya disimpan!</span></div>
+
+    <script>
+        // =====================================================================
+        // URL WEB APP GOOGLE APPS SCRIPT (LETAKKAN DI SINI)
+        // =====================================================================
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbynBpN3Kl8WGYYKLHuaseswbReAUbSpuM3OTPvozwhWAc1EY9Ljdj0fiCuXnJTu-3aHxQ/exec";
+
+        // =====================================================================
+        // 1. PENGHUBUNG BACKEND (FETCH API UNTUK NETLIFY / EXTERNAL HOSTING)
+        // =====================================================================
+        const Server = {
+            // Fungsi pembantu untuk memanggil API secara dinamik
+            callApi: async (action, data) => {
+                try {
+                    const response = await fetch(GAS_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, 
+                        redirect: 'follow', // PENTING: Untuk elakkan ralat Google Apps Script Redirect (CORS) apabila hantar borang
+                        body: JSON.stringify({ action: action, data: data })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === "success") {
+                        return result.data;
+                    } else {
+                        throw new Error(result.message);
+                    }
+                } catch (error) {
+                    console.error("API Error:", error);
+                    throw error;
+                }
+            },
+
+            login: (id, pass) => Server.callApi("login", { id, pass }),
+            getPeserta: (kategori) => Server.callApi("getPeserta", { kategori }),
+            getConfig: (kategori) => Server.callApi("getConfig", { kategori }),
+            getExistingScore: (juriId, pesertaId) => Server.callApi("getExistingScore", { juriId, pesertaId }),
+            submitScore: (juriId, pesertaId, markahData) => Server.callApi("submitScore", { juriId, pesertaId, markahData }),
+            getDashboardData: (kategori) => Server.callApi("getDashboardData", { kategori }),
+            
+            // FUNGSI ADMIN TAMBAHAN
+            addPeserta: (data) => Server.callApi("addPeserta", data),
+            addJuri: (data) => Server.callApi("addJuri", data),
+            addKriteria: (data) => Server.callApi("addKriteria", data)
+        };
+
+        // =====================================================================
+        // 2. KAWALAN APLIKASI (STATE UTAMA)
+        // =====================================================================
+        const App = {
+            currentUser: null,
+            currentCategory: 'Pegawai', 
+            currentConfig: [],
+            
+            init: () => {
+                // Event Listeners (Sambungan Butang ke Fungsi)
+                document.getElementById('login-form').addEventListener('submit', App.handleLogin);
+                document.getElementById('btn-logout').addEventListener('click', App.logout);
+                
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => App.switchTab(e.currentTarget));
+                });
+
+                document.getElementById('select-peserta').addEventListener('change', Scoring.handlePesertaSelect);
+                document.getElementById('scoring-form').addEventListener('submit', Scoring.handleSubmit);
+                document.getElementById('btn-reset').addEventListener('click', () => {
+                    if(confirm("Anda pasti mahu mengosongkan semula semua markah pada borang ini?")) {
+                        document.getElementById('scoring-form').reset();
+                        Scoring.calculateTotal();
+                    }
+                });
+
+                document.getElementById('dash-btn-pegawai').addEventListener('click', () => Dashboard.switchCategory('Pegawai'));
+                document.getElementById('dash-btn-petani').addEventListener('click', () => Dashboard.switchCategory('Petani'));
+            },
+
+            handleLogin: async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                const id = document.getElementById('login-id').value.trim();
+                const pass = document.getElementById('login-pass').value.trim();
+                const err = document.getElementById('login-error');
+                
+                // UX: Papar status loading
+                const originalBtnContent = btn.innerHTML;
+                btn.innerHTML = `<i class="ph-bold ph-spinner-gap animate-spin text-xl"></i> <span class="tracking-wide">Mengesahkan...</span>`;
+                btn.disabled = true;
+                err.classList.add('hidden');
+
+                try {
+                    // Panggil fungsi Apps Script
+                    const user = await Server.login(id, pass);
+                    App.currentUser = user;
+                    
+                    // Kemaskini Paparan UI Header mengikut peranan (Role)
+                    document.getElementById('user-name-display').innerText = user.nama;
+                    
+                    if(user.role === 'admin') {
+                        document.querySelectorAll('.juri-only').forEach(el => el.classList.add('hidden'));
+                        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                        document.getElementById('user-name-display').nextElementSibling.innerText = "Pentadbir (Admin)";
+                        document.getElementById('user-name-display').nextElementSibling.classList.replace('text-yellow-500', 'text-purple-400');
+                    } else {
+                        document.querySelectorAll('.juri-only').forEach(el => el.classList.remove('hidden'));
+                        document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                        document.getElementById('user-name-display').nextElementSibling.innerText = "Panel Penilai";
+                        document.getElementById('user-name-display').nextElementSibling.classList.replace('text-purple-400', 'text-yellow-500');
+                    }
+
+                    // Animasi peralihan dari Login ke Main App
+                    document.getElementById('login-view').classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        document.getElementById('login-view').classList.add('hidden');
+                        document.getElementById('main-app').classList.remove('hidden');
+                        document.getElementById('main-app').classList.add('flex');
+                        
+                        // Secara automatik buka tab mengikut peranan
+                        if (user.role === 'admin') {
+                            App.switchTab(document.querySelector('[data-target="view-admin"]'));
+                        } else {
+                            App.switchTab(document.querySelector('[data-target="view-pegawai"]'));
+                        }
+                    }, 400);
+
+                } catch (error) {
+                    err.innerText = error.message;
+                    err.classList.remove('hidden');
+                    btn.innerHTML = originalBtnContent;
+                    btn.disabled = false;
+                }
+            },
+
+            logout: () => {
+                if(!confirm("Anda pasti mahu log keluar?")) return;
+                App.currentUser = null;
+                document.getElementById('login-form').reset();
+                
+                // Kembalikan ke skrin login
+                document.getElementById('main-app').classList.remove('flex');
+                document.getElementById('main-app').classList.add('hidden');
+                
+                const loginView = document.getElementById('login-view');
+                loginView.classList.remove('hidden');
+                setTimeout(() => {
+                    loginView.classList.remove('opacity-0', 'pointer-events-none');
+                }, 50);
+                
+                const btn = document.querySelector('#login-form button');
+                btn.innerHTML = `<span class="text-base tracking-wide">Log Masuk Sistem</span><i class="ph-bold ph-arrow-right text-lg"></i>`;
+                btn.disabled = false;
+            },
+
+            switchTab: (btnElement) => {
+                // Buang aktif dari semua butang
+                document.querySelectorAll('.nav-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-slate-800', 'text-white', 'shadow-sm');
+                    b.classList.add('text-slate-500', 'hover:bg-slate-100');
+                });
+                // Jadikan butang ditekan aktif
+                btnElement.classList.add('active', 'bg-slate-800', 'text-white', 'shadow-sm');
+                btnElement.classList.remove('text-slate-500', 'hover:bg-slate-100');
+
+                const target = btnElement.getAttribute('data-target');
+                
+                if (target === 'view-overview') {
+                    document.getElementById('scoring-container').classList.add('hidden');
+                    if(document.getElementById('view-admin')) document.getElementById('view-admin').classList.add('hidden');
+                    document.getElementById('view-overview').classList.remove('hidden');
+                    Dashboard.init();
+                } else if (target === 'view-admin') {
+                    document.getElementById('scoring-container').classList.add('hidden');
+                    document.getElementById('view-overview').classList.add('hidden');
+                    document.getElementById('view-admin').classList.remove('hidden');
+                    AdminUI.init();
+                } else {
+                    document.getElementById('view-overview').classList.add('hidden');
+                    if(document.getElementById('view-admin')) document.getElementById('view-admin').classList.add('hidden');
+                    document.getElementById('scoring-container').classList.remove('hidden');
+                    
+                    App.currentCategory = (target === 'view-pegawai') ? 'Pegawai' : 'Petani';
+                    document.getElementById('txt-kategori').innerText = App.currentCategory;
+                    
+                    Scoring.initCategory();
+                }
+            },
+            
+            showToast: (message) => {
+                const toast = document.getElementById("toast");
+                toast.querySelector('span').innerText = message;
+                toast.className = "show";
+                setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+            }
+        };
+
+        // =====================================================================
+        // 3. MODUL PEMARKAHAN JURI
+        // =====================================================================
+        const Scoring = {
+            pesertaList: [],
+            
+            initCategory: async () => {
+                // Reset paparan
+                document.getElementById('select-peserta').innerHTML = '<option value="">Memuatkan peserta...</option>';
+                document.getElementById('peserta-info').classList.add('hidden');
+                document.getElementById('form-container').classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                
+                try {
+                    // Dapatkan data dari Server secara serentak (Parallel)
+                    const [peserta, config] = await Promise.all([
+                        Server.getPeserta(App.currentCategory),
+                        Server.getConfig(App.currentCategory)
+                    ]);
+                    
+                    Scoring.pesertaList = peserta;
+                    App.currentConfig = config;
+                    
+                    // Bina dropdown peserta
+                    const select = document.getElementById('select-peserta');
+                    select.innerHTML = '<option value="">-- Ketik untuk pilih peserta --</option>';
+                    peserta.forEach(p => {
+                        select.innerHTML += `<option value="${p.id}">${p.nama}</option>`;
+                    });
+                    
+                } catch (error) {
+                    alert("Ralat memuat turun data: " + error.message);
+                }
+            },
+            
+            handlePesertaSelect: async (e) => {
+                const pesertaId = e.target.value;
+                if (!pesertaId) {
+                    document.getElementById('peserta-info').classList.add('hidden');
+                    document.getElementById('form-container').classList.add('hidden');
+                    document.getElementById('empty-state').classList.remove('hidden');
+                    return;
+                }
+                
+                // Cari info peserta
+                const p = Scoring.pesertaList.find(x => x.id === pesertaId);
+                document.getElementById('info-tajuk').innerText = p.tajuk;
+                document.getElementById('peserta-info').classList.remove('hidden');
+                document.getElementById('peserta-info').classList.add('flex');
+                
+                // UX: Tunjuk loading form
+                document.getElementById('empty-state').classList.add('hidden');
+                document.getElementById('form-container').classList.remove('hidden');
+                document.getElementById('criteria-list').innerHTML = '<div class="text-center py-8 text-slate-500"><i class="ph-bold ph-spinner-gap animate-spin text-2xl"></i><p>Menyemak rekod markah...</p></div>';
+                
+                try {
+                    const existingScores = await Server.getExistingScore(App.currentUser.id, pesertaId);
+                    Scoring.renderForm(existingScores);
+                } catch(err) {
+                    alert("Ralat: " + err.message);
+                }
+            },
+            
+            renderForm: (existingScores) => {
+                const list = document.getElementById('criteria-list');
+                list.innerHTML = '';
+                
+                App.currentConfig.forEach((kriteria, index) => {
+                    const val = (existingScores && existingScores[kriteria.id]) ? existingScores[kriteria.id] : '';
+                    
+                    const html = `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 sm:p-5 transition-colors hover:border-yellow-300">
+                        <div class="flex justify-between items-start gap-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <span class="bg-slate-800 text-white text-xs font-bold px-2 py-0.5 rounded">${kriteria.kod}</span>
+                                    <span class="text-xs font-bold text-slate-400 uppercase">Max: ${kriteria.max} markah</span>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-800 leading-snug">${kriteria.desc}</p>
+                            </div>
+                            <div class="shrink-0 w-24">
+                                <input type="number" 
+                                    name="${kriteria.id}" 
+                                    min="0" max="${kriteria.max}" 
+                                    value="${val}"
+                                    required
+                                    class="score-input w-full text-center text-xl font-bold p-2 border-2 border-slate-300 rounded-lg focus:border-yellow-500 focus:bg-yellow-50 transition-all outline-none"
+                                    placeholder="0">
+                            </div>
+                        </div>
+                    </div>`;
+                    list.insertAdjacentHTML('beforeend', html);
+                });
+                
+                // Attach event listener untuk auto-calculate total
+                document.querySelectorAll('.score-input').forEach(input => {
+                    input.addEventListener('input', Scoring.calculateTotal);
+                    // Halang input melebihi max
+                    input.addEventListener('change', (e) => {
+                        const max = parseInt(e.target.max);
+                        let val = parseInt(e.target.value);
+                        if(val > max) e.target.value = max;
+                        if(val < 0) e.target.value = 0;
+                        Scoring.calculateTotal();
+                    });
+                });
+                
+                Scoring.calculateTotal();
+            },
+            
+            calculateTotal: () => {
+                let total = 0;
+                document.querySelectorAll('.score-input').forEach(input => {
+                    total += parseFloat(input.value) || 0;
+                });
+                document.getElementById('live-total').innerText = total;
+            },
+            
+            handleSubmit: async (e) => {
+                e.preventDefault();
+                
+                const btn = e.target.querySelector('button[type="submit"]');
+                const originalHtml = btn.innerHTML;
+                
+                const pesertaId = document.getElementById('select-peserta').value;
+                if(!pesertaId) return alert("Sila pilih peserta dahulu!");
+                
+                // Kumpul markah
+                let markahData = {};
+                document.querySelectorAll('.score-input').forEach(input => {
+                    markahData[input.name] = parseFloat(input.value) || 0;
+                });
+                
+                btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-lg"></i> Menyimpan...`;
+                btn.disabled = true;
+                
+                try {
+                    await Server.submitScore(App.currentUser.id, pesertaId, markahData);
+                    App.showToast("Markah berjaya disimpan!");
+                } catch(err) {
+                    alert("Ralat menyimpan: " + err.message);
+                } finally {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }
+            }
+        };
+
+        // =====================================================================
+        // 4. MODUL PAPAN PEMUKA (DASHBOARD)
+        // =====================================================================
+        let chartInstance = null;
+        
+        const Dashboard = {
+            currentCat: 'Pegawai',
+            
+            init: () => {
+                Dashboard.switchCategory(App.currentCategory);
+            },
+            
+            switchCategory: (cat) => {
+                Dashboard.currentCat = cat;
+                const btnPeg = document.getElementById('dash-btn-pegawai');
+                const btnPet = document.getElementById('dash-btn-petani');
+                
+                if(cat === 'Pegawai') {
+                    btnPeg.className = "px-4 py-2 rounded-md text-sm font-bold bg-white text-slate-900 shadow-sm";
+                    btnPet.className = "px-4 py-2 rounded-md text-sm font-bold text-slate-500 hover:text-slate-900 transition-colors";
+                } else {
+                    btnPet.className = "px-4 py-2 rounded-md text-sm font-bold bg-white text-slate-900 shadow-sm";
+                    btnPeg.className = "px-4 py-2 rounded-md text-sm font-bold text-slate-500 hover:text-slate-900 transition-colors";
+                }
+                
+                Dashboard.loadData();
+            },
+            
+            loadData: async () => {
+                const list = document.getElementById('leaderboard-list');
+                const top3 = document.getElementById('top-3-container');
+                
+                list.innerHTML = '<p class="text-center text-slate-400 py-4"><i class="ph-bold ph-spinner-gap animate-spin"></i> Memuat turun...</p>';
+                top3.innerHTML = '';
+                
+                try {
+                    const data = await Server.getDashboardData(Dashboard.currentCat);
+                    Dashboard.renderTop3(data);
+                    Dashboard.renderList(data);
+                    Dashboard.renderChart(data);
+                } catch (err) {
+                    list.innerHTML = `<p class="text-center text-red-500">Ralat: ${err.message}</p>`;
+                }
+            },
+            
+            renderTop3: (data) => {
+                const container = document.getElementById('top-3-container');
+                container.innerHTML = '';
+                
+                const medals = [
+                    { color: 'text-yellow-400', bg: 'bg-yellow-50', border: 'border-yellow-200' },
+                    { color: 'text-slate-400', bg: 'bg-slate-50', border: 'border-slate-200' },
+                    { color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' }
+                ];
+                
+                for(let i=0; i<3; i++) {
+                    if(!data[i]) break;
+                    
+                    const p = data[i];
+                    const m = medals[i];
+                    
+                    const html = `
+                    <div class="bg-white p-5 rounded-xl shadow-sm border ${m.border} flex flex-col relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 opacity-10">
+                            <i class="ph-fill ph-medal text-8xl ${m.color}"></i>
+                        </div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="ph-fill ph-medal text-3xl ${m.color}"></i>
+                            <span class="font-extrabold text-slate-800">Tempat Ke-${i+1}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 uppercase font-bold tracking-wider truncate">${p.nama}</p>
+                        <h4 class="font-bold text-slate-900 leading-tight mt-1 line-clamp-2 flex-1">${p.tajuk}</h4>
+                        <div class="mt-4 flex items-end justify-between border-t border-slate-100 pt-3">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">Dinilai Oleh</p>
+                                <p class="text-sm font-semibold text-slate-700"><i class="ph-fill ph-users"></i> ${p.totalJuri} Juri</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-black ${m.color} drop-shadow-sm leading-none">${p.average}%</p>
+                            </div>
+                        </div>
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                }
+            },
+            
+            renderList: (data) => {
+                const list = document.getElementById('leaderboard-list');
+                list.innerHTML = '';
+                
+                if(data.length === 0) {
+                    list.innerHTML = '<p class="text-center text-slate-500 py-8 text-sm">Tiada rekod markah ditemui.</p>';
+                    return;
+                }
+                
+                data.forEach((p, index) => {
+                    const html = `
+                    <div class="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <div class="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-sm">
+                                ${index + 1}
+                            </div>
+                            <div class="truncate">
+                                <p class="text-sm font-bold text-slate-800 truncate">${p.tajuk}</p>
+                                <p class="text-xs text-slate-500 truncate">${p.nama} • <i class="ph-fill ph-users"></i> ${p.totalJuri} Juri</p>
+                            </div>
+                        </div>
+                        <div class="text-right pl-3 shrink-0">
+                            <span class="text-lg font-black text-slate-700">${p.average}</span>
+                        </div>
+                    </div>`;
+                    list.insertAdjacentHTML('beforeend', html);
+                });
+            },
+            
+            renderChart: (data) => {
+                const ctx = document.getElementById('scoreChart').getContext('2d');
+                
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                
+                // Potong nama jika terlalu panjang untuk label paksi-X
+                const labels = data.map(d => d.nama.length > 15 ? d.nama.substring(0, 15) + '...' : d.nama);
+                const scores = data.map(d => parseFloat(d.average));
+                
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Purata Markah (%)',
+                            data: scores,
+                            backgroundColor: '#3b82f6', // blue-500
+                            borderRadius: 6,
+                            barThickness: 'flex',
+                            maxBarThickness: 40
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    title: (context) => {
+                                        return data[context[0].dataIndex].tajuk; // Tunjuk tajuk penuh bila hover
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                grid: { color: '#f1f5f9' },
+                                ticks: { font: { family: "'Inter', sans-serif" } }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { font: { family: "'Inter', sans-serif", size: 10 } }
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+        // =====================================================================
+        // 5. MODUL ADMIN
+        // =====================================================================
+        const AdminUI = {
+            init: () => {
+                document.getElementById('form-add-juri').onsubmit = AdminUI.addJuri;
+                document.getElementById('form-add-peserta').onsubmit = AdminUI.addPeserta;
+                document.getElementById('form-add-kriteria').onsubmit = AdminUI.addKriteria;
+            },
+            addJuri: async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                btn.innerText = "Menyimpan..."; btn.disabled = true;
+                const data = {
+                    id: document.getElementById('new-juri-id').value.trim(),
+                    nama: document.getElementById('new-juri-nama').value.trim(),
+                    kod: document.getElementById('new-juri-kod').value.trim()
+                };
+                try {
+                    await Server.addJuri(data);
+                    App.showToast("Juri berjaya ditambah!");
+                    e.target.reset();
+                } catch(err) { alert("Ralat: " + err.message); }
+                btn.innerText = "Tambah"; btn.disabled = false;
+            },
+            addPeserta: async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                btn.innerText = "Menyimpan..."; btn.disabled = true;
+                const dateStr = new Date().toLocaleDateString('en-GB'); // DD/MM/YYYY
+                const data = {
+                    id: document.getElementById('new-peserta-id').value.trim(),
+                    tarikh: dateStr,
+                    kategori: document.getElementById('new-peserta-kat').value,
+                    tajuk: document.getElementById('new-peserta-tajuk').value.trim(),
+                    nama: document.getElementById('new-peserta-nama').value.trim()
+                };
+                try {
+                    await Server.addPeserta(data);
+                    App.showToast("Peserta berjaya ditambah!");
+                    e.target.reset();
+                } catch(err) { alert("Ralat: " + err.message); }
+                btn.innerText = "Tambah Peserta"; btn.disabled = false;
+            },
+            addKriteria: async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                btn.innerText = "Menyimpan..."; btn.disabled = true;
+                const data = {
+                    id: document.getElementById('new-krit-id').value.trim(),
+                    kategori: document.getElementById('new-krit-kat').value,
+                    kod: document.getElementById('new-krit-kod').value.trim(),
+                    desc: document.getElementById('new-krit-desc').value.trim(),
+                    max: parseInt(document.getElementById('new-krit-max').value)
+                };
+                try {
+                    await Server.addKriteria(data);
+                    App.showToast("Kriteria berjaya ditambah!");
+                    e.target.reset();
+                } catch(err) { alert("Ralat: " + err.message); }
+                btn.innerText = "Tambah Kriteria"; btn.disabled = false;
+            }
+        };
+
+        // =====================================================================
+        // MULA APLIKASI
+        // =====================================================================
+        window.onload = App.init;
+        
+    </script>
+</body>
+</html>
