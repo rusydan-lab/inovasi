@@ -2,1066 +2,1031 @@
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sistem Pemarkahan Inovasi Pertanian</title>
-    <meta name="description" content="Sistem Pemarkahan Inovasi Jabatan Pertanian Negeri Kelantan">
     
-    <!-- PWA Setup & Favicon -->
+    <!-- PWA / Favicon Meta -->
     <meta name="theme-color" content="#1e293b">
-    <link rel="icon" href="https://i.postimg.cc/mZVBVg3Y/2.png" type="image/png">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/Qt3hYBnY/1.png">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/Qt3hYBnY/1.png">
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Phosphor Icons -->
+    <!-- Preload Logos to fix slow loading on desktop -->
+    <link rel="preload" as="image" href="https://i.postimg.cc/Qt3hYBnY/1.png">
+    <link rel="preload" as="image" href="https://i.postimg.cc/mZVBVg3Y/2.png">
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- Chart.js -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        
-        /* Animasi */
-        .fade-in { animation: fadeIn 0.4s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
-        /* Loading Spinner */
-        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        
-        /* Custom Scrollbar */
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .toast-enter { animation: slideIn 0.3s ease-out forwards; }
+        .toast-exit { animation: slideOut 0.3s ease-in forwards; }
+        @keyframes slideIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes slideOut { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+        .input-error-flash { animation: flashRed 1s ease-out; }
+        @keyframes flashRed {
+            0% { background-color: #fee2e2; border-color: #ef4444; }
+            100% { background-color: #ffffff; border-color: #e2e8f0; }
+        }
+        /* Custom Scrollbar for better UI */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-        /* Toast Notification */
-        #toast {
-            visibility: hidden; min-width: 250px; background-color: #10b981; color: #fff;
-            text-align: center; border-radius: 8px; padding: 12px 16px; position: fixed;
-            z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); font-weight: 500;
-        }
-        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
-        @keyframes fadein { from { bottom: 0; opacity: 0; } to { bottom: 30px; opacity: 1; } }
-        @keyframes fadeout { from { bottom: 30px; opacity: 1; } to { bottom: 0; opacity: 0; } }
-
-        /* Form Radio Styling */
-        .score-radio:checked + label { background-color: #3b82f6; color: white; border-color: #3b82f6; }
-        
-        /* Input Focus Glow */
-        input:focus, select:focus { outline: none; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.3); }
-
-        /* Modal Overlay */
-        .modal-overlay { background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); }
-        
-        /* Transisi warna input ralat */
-        .score-input { transition: all 0.3s ease; }
     </style>
 </head>
-<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden bg-slate-50">
+<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
 
-    <!-- VIEW 1: LOGIN -->
-    <div id="view-login" class="flex-1 flex flex-col justify-center items-center p-4 bg-slate-900 relative">
-        <!-- Latar Belakang Dekoratif -->
-        <div class="absolute inset-0 overflow-hidden pointer-events-none">
-            <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-            <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-emerald-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-        </div>
+    <!-- Custom Toast Notification -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm z-10 text-center border-t-4 border-yellow-500">
-            <!-- Logos -->
-            <div class="flex justify-center items-center gap-4 mb-6">
-                <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Jata Negara" class="h-16 object-contain drop-shadow-md">
-                <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA Kelantan" class="h-16 object-contain drop-shadow-md">
+    <!-- Custom Confirm Modal (Replacing alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 hidden z-50 flex items-center justify-center backdrop-blur-sm px-4">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm transform transition-all">
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Pengesahan</h3>
+            <p id="confirm-message" class="text-slate-600 mb-6 text-sm">Adakah anda pasti?</p>
+            <div class="flex justify-end gap-3">
+                <button id="btn-confirm-no" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">Batal</button>
+                <button id="btn-confirm-yes" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition shadow-md shadow-red-500/20">Pasti</button>
             </div>
-            
+        </div>
+    </div>
+
+    <!-- VIEW: LOGIN -->
+    <div id="view-login" class="flex-1 flex flex-col items-center justify-center p-6 relative">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 p-8 text-center relative z-10">
+            <div class="flex justify-center items-center gap-4 mb-6">
+                <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Jata Negara" class="h-16 drop-shadow-md">
+                <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA Kelantan" class="h-16 drop-shadow-md">
+            </div>
             <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Sistem Pemarkahan</h1>
             <p class="text-sm text-slate-500 mb-8 mt-1">Anugerah Inovasi Teknologi Pertanian 2026</p>
             
-            <form id="login-form" class="space-y-4">
+            <form id="login-form" class="space-y-4" onsubmit="event.preventDefault();">
                 <div class="relative">
                     <i class="ph ph-user absolute left-3 top-3.5 text-slate-400 text-lg"></i>
-                    <input type="text" id="login-id" placeholder="ID Pengguna (Cth: J001)" required autocomplete="off"
-                        class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-yellow-500 focus:bg-white transition-colors">
+                    <input type="text" id="login-id" placeholder="ID Juri (Cth: J001) / ADMIN" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition uppercase" autocomplete="off" required>
                 </div>
                 <div class="relative">
                     <i class="ph ph-lock-key absolute left-3 top-3.5 text-slate-400 text-lg"></i>
-                    <input type="password" id="login-pass" placeholder="Kod Akses" required
-                        class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-yellow-500 focus:bg-white transition-colors">
+                    <input type="password" id="login-pass" placeholder="Kod Akses" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" required>
                 </div>
-                <button type="submit" id="btn-login" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-slate-900/20 transition-all flex justify-center items-center gap-2 mt-2">
-                    <span>Log Masuk</span> <i class="ph-bold ph-arrow-right"></i>
+                <button type="submit" id="btn-login" class="w-full bg-slate-800 text-white font-semibold py-3 rounded-xl shadow-lg shadow-slate-800/20 hover:bg-slate-700 transition active:scale-[0.98] mt-2 flex justify-center items-center gap-2">
+                    <span>Log Masuk</span>
+                    <i class="ph ph-arrow-right font-bold"></i>
                 </button>
             </form>
-            <div id="login-error" class="hidden mt-4 text-red-500 text-sm font-medium bg-red-50 p-2 rounded-lg border border-red-100"></div>
         </div>
-
-        <footer class="absolute bottom-6 text-center z-10">
-            <p class="text-slate-400 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
-        </footer>
+        <p class="absolute bottom-6 text-xs text-slate-400 font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
     </div>
 
-    <!-- MAIN APPLICATION LAYOUT -->
-    <div id="main-layout" class="hidden h-screen flex flex-col w-full bg-slate-50">
+    <!-- VIEW: MAIN APP (Hidden initially) -->
+    <div id="view-main" class="hidden flex-col h-screen w-full bg-slate-50">
         
-        <!-- Header -->
-        <header class="bg-slate-900 text-white shadow-md z-20 shrink-0">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+        <!-- Header / Navbar -->
+        <header class="bg-slate-900 text-white shadow-md relative z-20">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="flex items-center gap-2 bg-white/5 p-1.5 rounded-lg border border-white/10">
-                        <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Jata" class="h-7 object-contain drop-shadow">
-                        <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA" class="h-7 object-contain drop-shadow">
+                    <div class="flex gap-2 bg-white/5 p-1.5 rounded-lg border border-white/10">
+                        <img src="https://i.postimg.cc/Qt3hYBnY/1.png" alt="Logo" class="h-7 drop-shadow-sm">
+                        <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="Logo" class="h-7 drop-shadow-sm">
                     </div>
                     <div>
-                        <h1 class="font-bold text-sm sm:text-base text-yellow-400 leading-tight">Anugerah Inovasi</h1>
-                        <p class="text-[10px] sm:text-xs text-slate-300">DOA Kelantan 2026</p>
+                        <h1 class="font-bold text-sm sm:text-base tracking-wide leading-tight">Inovasi Pertanian</h1>
+                        <p class="text-[10px] sm:text-xs text-slate-400" id="user-info">Juri: -</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-4">
-                    <div class="text-right hidden sm:block">
-                        <p id="user-name" class="text-sm font-bold capitalize"></p>
-                        <p id="user-role" class="text-[10px] text-slate-400 uppercase tracking-widest"></p>
-                    </div>
-                    <button onclick="App.logout()" class="p-2 bg-slate-800 hover:bg-red-600 rounded-lg transition-colors border border-slate-700 hover:border-red-500" title="Log Keluar">
-                        <i class="ph-bold ph-power text-lg text-slate-300 hover:text-white"></i>
-                    </button>
-                </div>
+                <button onclick="App.logout()" class="text-slate-300 hover:text-white p-2 rounded-lg hover:bg-white/10 transition" title="Log Keluar">
+                    <i class="ph ph-sign-out text-xl"></i>
+                </button>
             </div>
             
-            <!-- Navbar Navigasi -->
-            <nav class="bg-slate-800 border-t border-slate-700">
-                <div class="max-w-7xl mx-auto px-2 flex overflow-x-auto no-scrollbar">
-                    <button id="nav-borang" onclick="App.switchTab('borang')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 text-yellow-400 border-b-2 border-yellow-400">
-                        <i class="ph-bold ph-clipboard-text text-lg"></i> Pemarkahan
-                    </button>
-                    <button id="nav-overview" onclick="App.switchTab('overview')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">
-                        <i class="ph-bold ph-chart-bar text-lg"></i> Keputusan
-                    </button>
-                    <button id="nav-admin" onclick="App.switchTab('admin')" class="nav-btn hidden flex-1 py-3 px-4 text-sm font-semibold flex justify-center items-center gap-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">
-                        <i class="ph-bold ph-gear text-lg"></i> Tetapan
-                    </button>
-                </div>
-            </nav>
+            <!-- Tab Navigation -->
+            <div class="flex overflow-x-auto border-t border-slate-800 px-2 sm:px-6 hide-scroll">
+                <button onclick="App.switchTab('borang')" id="tab-borang" class="tab-btn active text-emerald-400 border-b-2 border-emerald-500 font-medium px-4 py-3 text-sm whitespace-nowrap transition">
+                    <i class="ph ph-clipboard-text align-middle mr-1"></i> Borang Markah
+                </button>
+                <button onclick="App.switchTab('overview')" id="tab-overview" class="tab-btn text-slate-400 hover:text-slate-200 font-medium px-4 py-3 text-sm whitespace-nowrap transition">
+                    <i class="ph ph-chart-bar align-middle mr-1"></i> Overview
+                </button>
+                <button onclick="App.switchTab('admin')" id="tab-admin" class="tab-btn hidden text-slate-400 hover:text-slate-200 font-medium px-4 py-3 text-sm whitespace-nowrap transition">
+                    <i class="ph ph-gear align-middle mr-1"></i> Tetapan
+                </button>
+            </div>
         </header>
 
-        <!-- Content Area -->
-        <main class="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar relative">
-            <div id="loading-overlay" class="absolute inset-0 bg-slate-50/80 z-[60] hidden flex-col justify-center items-center backdrop-blur-sm">
-                <div class="loader mb-2"></div>
-                <p class="text-sm font-semibold text-slate-600">Memproses data...</p>
-            </div>
-
-            <!-- VIEW 2: BORANG PEMARKAHAN -->
-            <div id="view-scoring" class="fade-in max-w-3xl mx-auto space-y-6 hidden">
-                <!-- Pemilihan Peserta -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <h2 class="text-sm font-bold text-slate-500 mb-3 uppercase tracking-wider flex items-center gap-2">
-                        <i class="ph-fill ph-users-three text-blue-500 text-lg"></i> Pilih Peserta (Kategori: <span id="lbl-kat-juri" class="text-blue-600 font-black">Pegawai</span>)
-                    </h2>
-                    <div class="flex gap-2">
-                        <select id="select-peserta" class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-xl focus:ring-blue-500 focus:border-blue-500 block p-3 shadow-inner">
-                            <option value="">-- Sila Pilih Peserta --</option>
-                        </select>
-                        <button onclick="Scoring.changeCategory()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl border border-slate-300 transition-colors whitespace-nowrap">
-                            Tukar Kategori
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto relative p-4 sm:p-6 lg:p-8 pb-24">
+            
+            <!-- TAB: BORANG PEMARKAHAN -->
+            <div id="view-borang" class="max-w-4xl mx-auto space-y-6">
+                <!-- Selection Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Pilih Peserta untuk Dinilai</label>
+                    <div class="flex gap-3">
+                        <div class="relative flex-1">
+                            <i class="ph ph-users absolute left-3 top-3 text-slate-400 text-lg"></i>
+                            <select id="select-peserta" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 appearance-none bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none transition cursor-pointer" onchange="App.loadBorang()">
+                                <option value="">Sila Pilih Peserta...</option>
+                            </select>
+                            <i class="ph ph-caret-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                        </div>
+                        <button onclick="App.loadBorang()" class="bg-emerald-100 text-emerald-700 p-2.5 rounded-xl hover:bg-emerald-200 transition" title="Refresh">
+                            <i class="ph ph-arrows-clockwise text-xl"></i>
                         </button>
                     </div>
-                    <div id="peserta-info" class="mt-4 p-4 bg-blue-50 text-blue-900 rounded-xl border border-blue-100 hidden">
-                        <p class="text-xs font-bold text-blue-500 uppercase">Tajuk Inovasi</p>
-                        <p id="info-tajuk" class="font-bold text-lg leading-tight mt-1"></p>
+                    <div id="peserta-info" class="mt-4 hidden p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="flex gap-2 items-center mb-1">
+                            <span id="badge-kategori" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-700">PEGAWAI</span>
+                        </div>
+                        <h2 id="info-tajuk" class="text-lg font-bold text-slate-800 mt-1">Tajuk Projek</h2>
+                        <p id="info-nama" class="text-sm text-slate-500 mt-1">Nama Organisasi/Individu</p>
                     </div>
                 </div>
 
-                <!-- Borang Markah Dinamik -->
-                <form id="form-markah" class="hidden space-y-4 pb-24">
-                    <div id="soalan-container" class="space-y-4">
-                        <!-- Dijana automatik oleh JS -->
-                    </div>
-                    
-                    <!-- Sticky Footer Submit Bar -->
-                    <div class="fixed bottom-0 left-0 right-0 p-4 bg-slate-900/95 backdrop-blur shadow-[0_-10px_20px_rgba(0,0,0,0.1)] border-t border-slate-700 z-40 flex justify-between items-center sm:relative sm:rounded-xl sm:bottom-auto sm:p-5">
-                        <div class="w-full max-w-3xl mx-auto flex justify-between items-center px-2 sm:px-0">
-                            <div>
-                                <p class="text-[10px] sm:text-xs text-slate-400 font-bold uppercase tracking-wider">Jumlah Skor</p>
-                                <p id="live-total" class="text-2xl sm:text-3xl font-black text-yellow-400 leading-none mt-1">0 <span class="text-sm font-normal text-slate-400">/ 100</span></p>
+                <!-- Form Container -->
+                <div id="borang-container" class="hidden">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-800 p-4 sm:p-5 flex justify-between items-center text-white">
+                            <h3 class="font-bold flex items-center gap-2">
+                                <i class="ph ph-list-numbers text-emerald-400 text-xl"></i> Kriteria Penilaian
+                            </h3>
+                            <div class="bg-slate-900/50 px-3 py-1 rounded-lg border border-slate-700 flex items-center gap-2">
+                                <span class="text-xs text-slate-400 uppercase tracking-wide">Total Score</span>
+                                <span id="total-score" class="font-bold text-xl text-emerald-400">0%</span>
                             </div>
-                            <button type="submit" id="btn-submit-markah" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2">
-                                <span>Simpan</span> <i class="ph-bold ph-floppy-disk text-lg"></i>
-                            </button>
                         </div>
+                        
+                        <form id="scoring-form" class="p-0 sm:p-2">
+                            <!-- Soalan will be injected here via JS -->
+                            <div id="kriteria-list" class="divide-y divide-slate-100"></div>
+
+                            <div class="p-5 bg-slate-50 mt-4 border-t border-slate-200 sm:rounded-b-2xl">
+                                <button type="button" onclick="App.submitMarkah()" id="btn-submit" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/20 hover:bg-emerald-500 transition active:scale-[0.98] flex justify-center items-center gap-2">
+                                    <i class="ph ph-floppy-disk text-xl"></i> Hantar Markah
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                </form>
+                </div>
+                
+                <div id="empty-state" class="text-center py-16 px-4">
+                    <div class="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="ph ph-clipboard-text text-4xl text-slate-400"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-700 mb-1">Tiada Peserta Dipilih</h3>
+                    <p class="text-slate-500 text-sm">Sila pilih peserta dari senarai di atas untuk mula menilai.</p>
+                </div>
             </div>
 
-            <!-- VIEW 3: OVERVIEW KEPUTUSAN -->
-            <div id="view-overview" class="fade-in max-w-5xl mx-auto space-y-6 hidden">
-                <!-- Toggle Kategori -->
-                <div class="flex justify-center gap-2 mb-2 bg-slate-200 p-1 rounded-xl w-max mx-auto">
-                    <button id="btn-dash-pegawai" onclick="Dashboard.loadData('Pegawai')" class="px-6 py-2 bg-white text-blue-600 text-sm font-bold rounded-lg shadow-sm transition-all">Pegawai</button>
-                    <button id="btn-dash-petani" onclick="Dashboard.loadData('Petani')" class="px-6 py-2 text-slate-500 hover:text-slate-700 text-sm font-bold rounded-lg transition-all">Petani</button>
-                </div>
-
-                <!-- Carta -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <h3 class="text-sm font-bold text-slate-500 mb-4 uppercase tracking-wider"><i class="ph-bold ph-trend-up text-blue-500"></i> Prestasi Markah Purata (%)</h3>
-                    <div class="h-64 sm:h-80 w-full"><canvas id="scoreChart"></canvas></div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Top 3 -->
-                    <div class="lg:col-span-1 bg-slate-900 rounded-2xl p-5 shadow-lg border border-slate-800 text-white flex flex-col">
-                        <h3 class="font-bold text-yellow-400 mb-4 flex items-center gap-2 border-b border-slate-700 pb-2">
-                            <i class="ph-fill ph-trophy text-xl"></i> Pemenang Top 3
-                        </h3>
-                        <div id="top3-container" class="space-y-3 flex-1"></div>
+            <!-- TAB: OVERVIEW (DASHBOARD) -->
+            <div id="view-overview" class="hidden max-w-6xl mx-auto space-y-6">
+                
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Keputusan Semasa</h2>
+                        <p class="text-slate-500 text-sm">Purata agregat markah dari semua juri.</p>
                     </div>
-                    
-                    <!-- Jadual Keseluruhan -->
-                    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-                        <div class="p-4 border-b border-slate-100 bg-slate-50">
-                            <h3 class="font-bold text-slate-700"><i class="ph-bold ph-list-numbers"></i> Kedudukan Penuh</h3>
+                    <select id="filter-kategori" class="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-medium shadow-sm outline-none focus:border-emerald-500" onchange="App.loadDashboardData()">
+                        <option value="Pegawai">Pegawai</option>
+                        <option value="Petani">Petani</option>
+                    </select>
+                </div>
+
+                <!-- Top 3 Medals -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="top3-container">
+                    <!-- Injected via JS -->
+                </div>
+
+                <!-- Graph and Table -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="ph ph-chart-line text-emerald-500 text-xl"></i> Prestasi Peserta</h3>
+                        <div class="relative h-64 w-full">
+                            <canvas id="scoreChart"></canvas>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
-                                <thead>
-                                    <tr class="bg-white text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100">
-                                        <th class="p-4 font-bold w-16">Ked</th>
-                                        <th class="p-4 font-bold">Inovasi & Peserta</th>
-                                        <th class="p-4 font-bold text-center">Penilai</th>
-                                        <th class="p-4 font-bold text-right">Skor (%)</th>
-                                    </tr>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="ph ph-ranking text-yellow-500 text-xl"></i> Papan Pendahulu</h3>
+                        <div class="flex-1 overflow-y-auto pr-2" id="leaderboard-list">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: ADMIN (TETAPAN) -->
+            <div id="view-admin" class="hidden max-w-6xl mx-auto space-y-6">
+                <div class="mb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Panel Pentadbir</h2>
+                        <p class="text-slate-500 text-sm">Pengurusan kriteria, juri, dan rekod peserta.</p>
+                    </div>
+                    <button onclick="App.loadAdminData()" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 shadow-sm flex items-center gap-2">
+                        <i class="ph ph-arrows-clockwise"></i> Segar Semula
+                    </button>
+                </div>
+
+                <!-- Section: Add Kriteria Form -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 border-l-4 border-l-orange-500">
+                    <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                        <i class="ph ph-list-plus text-orange-500 text-xl"></i> Tetapan Kriteria / Soalan Baru
+                    </h3>
+                    <form id="form-add-kriteria" onsubmit="event.preventDefault();" class="space-y-4">
+                        <!-- Row 1: Configurations -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">ID (Unik)</label>
+                                <input type="text" id="k-id" placeholder="Cth: PEG_1F" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none uppercase text-sm font-medium" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Kategori</label>
+                                <select id="k-kat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium" required>
+                                    <option value="Pegawai">Pegawai</option><option value="Petani">Petani</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Kod (Rujukan)</label>
+                                <input type="text" id="k-kod" placeholder="Cth: 1f" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Wajaran Markah</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="k-max" placeholder="Max" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-bold" required min="1">
+                                    <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition text-sm">Simpan</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Row 2: Description -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Penerangan Soalan / Kriteria</label>
+                            <input type="text" id="k-desc" placeholder="Taipkan penerangan penuh kriteria di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm" required>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2"><i class="ph ph-info"></i> Soalan baharu akan terus dijana ke dalam borang pemarkahan secara automatik selepas disimpan.</p>
+                    </form>
+                </div>
+
+                <!-- 2-Column Grid for Juri & Peserta -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    
+                    <!-- Section: Manage Juri -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                            <i class="ph ph-user-gear text-blue-500 text-xl"></i> Pengurusan Juri
+                        </h3>
+                        <form id="form-add-juri" onsubmit="event.preventDefault();" class="flex flex-wrap gap-2 mb-4">
+                            <input type="text" id="j-id" placeholder="ID Juri (J00X)" class="px-3 py-2 border rounded-lg text-sm w-32 uppercase" required>
+                            <input type="text" id="j-nama" placeholder="Nama Penuh Juri" class="flex-1 px-3 py-2 border rounded-lg text-sm min-w-[150px]" required>
+                            <input type="text" id="j-kod" placeholder="Passcode" class="px-3 py-2 border rounded-lg text-sm w-28" required>
+                            <select id="j-status" class="px-3 py-2 border rounded-lg text-sm bg-white" required>
+                                <option value="Aktif">Aktif</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </select>
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Tambah</button>
+                        </form>
+                        <div class="overflow-x-auto border rounded-xl rounded-t-none border-t-0 bg-slate-50">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead class="bg-slate-100/50 text-slate-500 border-t border-b">
+                                    <tr><th class="py-3 px-4 font-medium">ID & Nama</th><th class="py-3 px-4 font-medium">Passcode</th><th class="py-3 px-4 font-medium">Status</th><th class="py-3 px-4 font-medium text-right">Tindakan</th></tr>
                                 </thead>
-                                <tbody id="leaderboard-body" class="divide-y divide-slate-100">
-                                    <!-- Dijana oleh JS -->
+                                <tbody id="juri-table-body" class="divide-y divide-slate-100">
+                                    <!-- Juri List Injected Here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Section: Manage Peserta -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                            <i class="ph ph-users-three text-emerald-500 text-xl"></i> Pengurusan Peserta
+                        </h3>
+                        <form id="form-add-peserta" onsubmit="event.preventDefault();" class="flex flex-wrap gap-2 mb-4">
+                            <input type="text" id="p-id" placeholder="ID (P001)" class="px-3 py-2 border rounded-lg text-sm w-24 uppercase" required>
+                            <select id="p-kat" class="px-3 py-2 border rounded-lg text-sm bg-white" required>
+                                <option value="Pegawai">Pegawai</option><option value="Petani">Petani</option>
+                            </select>
+                            <input type="text" id="p-tajuk" placeholder="Tajuk Inovasi" class="flex-1 px-3 py-2 border rounded-lg text-sm min-w-[150px]" required>
+                            <input type="text" id="p-nama" placeholder="Nama Penuh" class="flex-1 px-3 py-2 border rounded-lg text-sm min-w-[120px]" required>
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Tambah</button>
+                        </form>
+                        <div class="overflow-x-auto border rounded-xl rounded-t-none border-t-0 bg-slate-50">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead class="bg-slate-100/50 text-slate-500 border-t border-b">
+                                    <tr><th class="py-3 px-4 font-medium">Kategori</th><th class="py-3 px-4 font-medium">Tajuk & Peserta</th><th class="py-3 px-4 font-medium text-right">Tindakan</th></tr>
+                                </thead>
+                                <tbody id="peserta-table-body" class="divide-y divide-slate-100">
+                                    <!-- Peserta List Injected Here -->
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <!-- VIEW 4: ADMIN / TETAPAN -->
-            <div id="view-admin" class="fade-in max-w-6xl mx-auto space-y-6 hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Pengurusan Juri -->
-                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
-                        <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="ph-fill ph-user-circle-gear text-blue-500 text-lg"></i> Pengurusan Juri</h3>
-                        </div>
-                        <div class="p-4 border-b border-slate-100">
-                            <form id="form-add-juri" class="flex flex-wrap gap-2">
-                                <input type="text" id="new-juri-id" placeholder="ID (J001)" required class="w-24 border border-slate-300 p-2 rounded-lg text-sm">
-                                <input type="text" id="new-juri-nama" placeholder="Nama Penuh Juri" required class="flex-1 min-w-[150px] border border-slate-300 p-2 rounded-lg text-sm">
-                                <input type="text" id="new-juri-kod" placeholder="Passcode" required class="w-24 border border-slate-300 p-2 rounded-lg text-sm">
-                                <select id="new-juri-status" class="w-28 border border-slate-300 p-2 rounded-lg text-sm bg-white">
-                                    <option value="Aktif">Aktif</option>
-                                    <option value="Tidak Aktif">Tidak Aktif</option>
-                                </select>
-                                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-blue-700 whitespace-nowrap">Tambah</button>
-                            </form>
-                        </div>
-                        <div class="overflow-x-auto flex-1 h-64">
-                            <table class="w-full text-left text-sm whitespace-nowrap">
-                                <thead class="bg-slate-50 text-slate-500 text-xs border-b border-slate-100 sticky top-0">
-                                    <tr><th class="p-3">ID</th><th class="p-3">Nama & Kod</th><th class="p-3">Status</th><th class="p-3 text-right">Tindakan</th></tr>
-                                </thead>
-                                <tbody id="table-body-juri" class="divide-y divide-slate-100"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- Pengurusan Peserta -->
-                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
-                        <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="ph-fill ph-users-three text-emerald-500 text-lg"></i> Pengurusan Peserta</h3>
-                        </div>
-                        <div class="p-4 border-b border-slate-100">
-                            <form id="form-add-peserta" class="flex flex-col sm:flex-row gap-2">
-                                <input type="text" id="new-peserta-id" placeholder="ID (P001)" required class="w-full sm:w-24 border border-slate-300 p-2 rounded-lg text-sm">
-                                <select id="new-peserta-kat" class="w-full sm:w-32 border border-slate-300 p-2 rounded-lg text-sm bg-white">
-                                    <option value="Pegawai">Pegawai</option>
-                                    <option value="Petani">Petani</option>
-                                </select>
-                                <input type="text" id="new-peserta-tajuk" placeholder="Tajuk Inovasi" required class="flex-1 border border-slate-300 p-2 rounded-lg text-sm">
-                                <input type="text" id="new-peserta-nama" placeholder="Nama Penuh" required class="flex-1 border border-slate-300 p-2 rounded-lg text-sm">
-                                <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-emerald-700 whitespace-nowrap">Tambah</button>
-                            </form>
-                        </div>
-                        <div class="overflow-x-auto flex-1 h-64">
-                            <table class="w-full text-left text-sm whitespace-nowrap">
-                                <thead class="bg-slate-50 text-slate-500 text-xs border-b border-slate-100 sticky top-0">
-                                    <tr><th class="p-3">Kategori</th><th class="p-3">Tajuk & Peserta</th><th class="p-3 text-right">Tindakan</th></tr>
-                                </thead>
-                                <tbody id="table-body-peserta" class="divide-y divide-slate-100"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAMBAH KRITERIA BARU (GRID 2 BARIS) -->
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 w-full mt-6">
-                    <h2 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2 border-b pb-2">
-                        <i class="ph-fill ph-list-numbers text-orange-500"></i> Tetapan Kriteria / Soalan Baru
-                    </h2>
-                    <form id="form-add-kriteria" class="flex flex-col gap-4">
-                        <!-- Baris 1: Tetapan Asas (Grid 4 Kolum) -->
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 mb-1">ID (Cth: PEG_1F)</label>
-                                <input type="text" id="kriteria-id" required class="border border-slate-300 p-3 rounded-lg focus:border-orange-500 outline-none w-full shadow-sm text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 mb-1">Kategori</label>
-                                <select id="kriteria-kat" required class="border border-slate-300 p-3 rounded-lg focus:border-orange-500 outline-none w-full bg-white shadow-sm text-sm">
-                                    <option value="Pegawai">Pegawai</option>
-                                    <option value="Petani">Petani</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 mb-1">Kod (Cth: 1f)</label>
-                                <input type="text" id="kriteria-kod" required class="border border-slate-300 p-3 rounded-lg focus:border-orange-500 outline-none w-full shadow-sm text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 mb-1">Markah Penuh (Max)</label>
-                                <input type="number" id="kriteria-max" required class="border border-slate-300 p-3 rounded-lg focus:border-orange-500 outline-none w-full shadow-sm text-sm">
-                            </div>
-                        </div>
-                        
-                        <!-- Baris 2: Penerangan & Butang Simpan -->
-                        <div class="flex flex-col md:flex-row gap-4 items-end">
-                            <div class="flex-1 w-full">
-                                <label class="block text-xs font-bold text-slate-500 mb-1">Penerangan / Soalan Kriteria</label>
-                                <input type="text" id="kriteria-desc" placeholder="Tuliskan butiran soalan dengan jelas di sini..." required class="border border-slate-300 p-3 rounded-lg focus:border-orange-500 outline-none w-full shadow-sm text-sm">
-                            </div>
-                            <button type="submit" class="bg-orange-600 text-white font-bold px-8 py-3 rounded-lg hover:bg-orange-700 shadow-md transition-colors whitespace-nowrap w-full md:w-auto text-sm h-[46px]">
-                                Simpan Kriteria
-                            </button>
-                        </div>
-                    </form>
-                    <p class="text-xs text-slate-500 mt-3 flex items-center gap-1"><i class="ph-bold ph-info"></i> Soalan baharu akan terus dijana ke dalam borang pemarkahan secara automatik selepas disimpan.</p>
-                </div>
-            </div>
             
         </main>
-        
-        <!-- Main App Footer -->
-        <footer class="bg-white border-t border-slate-200 py-3 shrink-0 text-center z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-            <p class="text-slate-500 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
+
+        <footer class="bg-white border-t border-slate-200 py-3 px-6 text-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
+            <p class="text-xs text-slate-500 font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
         </footer>
     </div>
 
-    <!-- MODAL EDIT JURI -->
-    <div id="modal-edit-juri" class="fixed inset-0 modal-overlay z-[100] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all">
-            <h3 class="text-lg font-bold text-slate-900 mb-4 border-b pb-2">Edit Maklumat Juri</h3>
-            <form id="form-update-juri" class="space-y-4">
+    <!-- EDIT MODALS FOR ADMIN -->
+    <!-- Edit Juri Modal -->
+    <div id="modal-edit-juri" class="fixed inset-0 bg-slate-900/60 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">Kemaskini Maklumat Juri</h3>
+            <form id="form-edit-juri" onsubmit="event.preventDefault();" class="space-y-3">
                 <input type="hidden" id="edit-juri-oldid">
-                <div><label class="block text-xs font-bold text-slate-500 mb-1">ID Juri</label>
-                <input type="text" id="edit-juri-id" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                <div><label class="block text-xs font-bold text-slate-500 mb-1">Nama Penuh</label>
-                <input type="text" id="edit-juri-nama" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold text-slate-500 mb-1">Passcode</label>
-                    <input type="text" id="edit-juri-kod" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                    <div><label class="block text-xs font-bold text-slate-500 mb-1">Status</label>
-                    <select id="edit-juri-status" class="w-full border border-slate-300 p-2.5 rounded-lg outline-none bg-white">
-                        <option value="Aktif">Aktif</option>
-                        <option value="Tidak Aktif">Tidak Aktif</option>
-                    </select></div>
-                </div>
-                <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="document.getElementById('modal-edit-juri').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold">Simpan</button>
+                <input type="text" id="edit-juri-id" class="w-full px-3 py-2 border rounded-lg uppercase" required placeholder="ID Juri">
+                <input type="text" id="edit-juri-nama" class="w-full px-3 py-2 border rounded-lg" required placeholder="Nama Juri">
+                <input type="text" id="edit-juri-kod" class="w-full px-3 py-2 border rounded-lg" required placeholder="Passcode">
+                <select id="edit-juri-status" class="w-full px-3 py-2 border rounded-lg bg-white" required>
+                    <option value="Aktif">Aktif</option><option value="Tidak Aktif">Tidak Aktif</option>
+                </select>
+                <div class="flex justify-end gap-2 pt-3 mt-4 border-t">
+                    <button type="button" onclick="document.getElementById('modal-edit-juri').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold shadow-md">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL EDIT PESERTA -->
-    <div id="modal-edit-peserta" class="fixed inset-0 modal-overlay z-[100] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all">
-            <h3 class="text-lg font-bold text-slate-900 mb-4 border-b pb-2">Edit Maklumat Peserta</h3>
-            <form id="form-update-peserta" class="space-y-4">
+    <!-- Edit Peserta Modal -->
+    <div id="modal-edit-peserta" class="fixed inset-0 bg-slate-900/60 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Kemaskini Peserta</h3>
+                <button type="button" id="btn-reset-markah" class="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-lg font-bold hover:bg-red-200 border border-red-200 shadow-sm flex items-center gap-1">
+                    <i class="ph ph-warning-circle text-lg"></i> Padam Markah
+                </button>
+            </div>
+            <form id="form-edit-peserta" onsubmit="event.preventDefault();" class="space-y-3">
                 <input type="hidden" id="edit-peserta-oldid">
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="col-span-1"><label class="block text-xs font-bold text-slate-500 mb-1">ID Peserta</label>
-                    <input type="text" id="edit-peserta-id" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                    <div class="col-span-2"><label class="block text-xs font-bold text-slate-500 mb-1">Kategori</label>
-                    <select id="edit-peserta-kat" class="w-full border border-slate-300 p-2.5 rounded-lg outline-none bg-white">
-                        <option value="Pegawai">Pegawai</option>
-                        <option value="Petani">Petani</option>
-                    </select></div>
-                </div>
-                <div><label class="block text-xs font-bold text-slate-500 mb-1">Tajuk Inovasi</label>
-                <input type="text" id="edit-peserta-tajuk" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                <div><label class="block text-xs font-bold text-slate-500 mb-1">Nama Calon / Kumpulan</label>
-                <input type="text" id="edit-peserta-nama" required class="w-full border border-slate-300 p-2.5 rounded-lg outline-none"></div>
-                
-                <div class="p-3 bg-red-50 border border-red-100 rounded-lg mt-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-red-600">Kosongkan Markah</p>
-                        <p class="text-[10px] text-red-500">Padam semua markah juri untuk peserta ini.</p>
-                    </div>
-                    <button type="button" id="btn-reset-markah" class="px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 text-xs font-bold rounded">Padam Markah</button>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100 mt-2">
-                    <button type="button" onclick="document.getElementById('modal-edit-peserta').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-bold">Simpan Kemaskini</button>
+                <input type="text" id="edit-peserta-id" class="w-full px-3 py-2 border rounded-lg uppercase bg-slate-50" readonly title="ID tidak boleh diubah selepas didaftar">
+                <select id="edit-peserta-kat" class="w-full px-3 py-2 border rounded-lg bg-white" required>
+                    <option value="Pegawai">Pegawai</option><option value="Petani">Petani</option>
+                </select>
+                <input type="text" id="edit-peserta-tajuk" class="w-full px-3 py-2 border rounded-lg" required placeholder="Tajuk Inovasi">
+                <input type="text" id="edit-peserta-nama" class="w-full px-3 py-2 border rounded-lg" required placeholder="Nama Peserta">
+                <div class="flex justify-end gap-2 pt-3 mt-4 border-t">
+                    <button type="button" onclick="document.getElementById('modal-edit-peserta').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold shadow-md">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
     </div>
-
-    <!-- Sistem Notifikasi Terapung (Toast) -->
-    <div id="toast"><i class="ph-bold ph-check-circle text-lg align-middle"></i> <span class="align-middle ml-1" id="toast-msg">Mesej berjaya disimpan!</span></div>
 
     <script>
-        // =====================================================================
-        // URL WEB APP GOOGLE APPS SCRIPT ANDA
-        // Sila masukkan URL yang bermula dengan https://script.google.com/.../exec di sini
-        // =====================================================================
-        const GAS_URL = "https://script.google.com/macros/s/AKfycbxMujRatPWeZvRjeW1qKqp0VE0mMtsKy5dc2q8EaFBiO8Te-cqsOnHV_B8e5gOK5-h5vQ/exec"; 
-        
-        // =====================================================================
-        // 1. STATE & HELPER
-        // =====================================================================
-        let currentUser = null;
-        let currentCategory = "Pegawai";
-        let kriteriaList = [];
-        let pesertaList = [];
-        let chartInstance = null;
+        // MASUKKAN URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxMujRatPWeZvRjeW1qKqp0VE0mMtsKy5dc2q8EaFBiO8Te-cqsOnHV_B8e5gOK5-h5vQ/exec";
 
-        // API Fetch Wrapper
+        // Global State
+        let currentUser = null;
+        let chartInstance = null;
+        let configData = [];
+        let pesertaData = [];
+        let adminJuriList = [];
+        let adminPesertaList = [];
+
+        // Utilities
+        const UI = {
+            loginView: document.getElementById('view-login'),
+            mainView: document.getElementById('view-main'),
+            userInfo: document.getElementById('user-info'),
+            tabAdmin: document.getElementById('tab-admin'),
+            
+            // Toast Notification
+            toast: (msg, type = 'success') => {
+                const container = document.getElementById('toast-container');
+                const t = document.createElement('div');
+                const colors = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-red-600' : 'bg-slate-800');
+                const icon = type === 'success' ? 'ph-check-circle' : (type === 'error' ? 'ph-warning-circle' : 'ph-info');
+                
+                t.className = `toast-enter ${colors} text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium w-max max-w-[90vw]`;
+                t.innerHTML = `<i class="ph ${icon} text-lg"></i> <span>${msg}</span>`;
+                container.appendChild(t);
+                
+                setTimeout(() => {
+                    t.classList.replace('toast-enter', 'toast-exit');
+                    setTimeout(() => t.remove(), 300);
+                }, 3000);
+            },
+
+            // Confirm Modal
+            confirm: (message, onConfirm) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-message').innerText = message;
+                modal.classList.remove('hidden');
+                
+                document.getElementById('btn-confirm-no').onclick = () => {
+                    modal.classList.add('hidden');
+                };
+                
+                document.getElementById('btn-confirm-yes').onclick = () => {
+                    modal.classList.add('hidden');
+                    onConfirm();
+                };
+            }
+        };
+
         const Server = {
-            callApi: async (action, data) => {
+            post: async (action, data = {}) => {
+                if (GAS_URL === "MASUKKAN_URL_WEB_APP_ANDA_DI_SINI") {
+                    throw new Error("Sila tetapkan GAS_URL dalam kod HTML terlebih dahulu.");
+                }
                 const response = await fetch(GAS_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'text/plain' }, // CORS bypass
-                    body: JSON.stringify({ action: action, data: data }),
-                    redirect: 'follow'
+                    mode: 'cors',
+                    redirect: 'follow', // Penting untuk elak isu redirect Google
+                    headers: { 'Content-Type': 'text/plain' }, // Bypass CORS
+                    body: JSON.stringify({ action: action, data: data })
                 });
+                
+                if (!response.ok) throw new Error("Ralat rangkaian pelayan.");
+                
                 const result = await response.json();
-                if (result.status === "success") return result.data;
-                else throw new Error(result.message);
-            },
-            login: (id, pass) => Server.callApi("login", { id, pass }),
-            getPeserta: (kategori) => Server.callApi("getPeserta", { kategori }),
-            getConfig: (kategori) => Server.callApi("getConfig", { kategori }),
-            getExistingScore: (juriId, pesertaId) => Server.callApi("getExistingScore", { juriId, pesertaId }),
-            submitScore: (juriId, pesertaId, markahData) => Server.callApi("submitScore", { juriId, pesertaId, markahData }),
-            getDashboardData: (kategori) => Server.callApi("getDashboardData", { kategori }),
-            
-            // FUNGSI ADMIN
-            addPeserta: (data) => Server.callApi("addPeserta", data),
-            addJuri: (data) => Server.callApi("addJuri", data),
-            addKriteria: (data) => Server.callApi("addKriteria", data),
-            getAllJuri: () => Server.callApi("getAllJuri", {}),
-            updateJuri: (oldId, data) => Server.callApi("updateJuri", { oldId, data }),
-            deleteJuri: (id) => Server.callApi("deleteJuri", { id }),
-            getAllPesertaAdmin: () => Server.callApi("getAllPesertaAdmin", {}),
-            updatePeserta: (oldId, data) => Server.callApi("updatePeserta", { oldId, data }),
-            deletePeserta: (id) => Server.callApi("deletePeserta", { id }),
-            resetMarkahPeserta: (id) => Server.callApi("resetMarkahPeserta", { id })
+                if (result.status === 'error') throw new Error(result.message);
+                return result.data;
+            }
         };
 
         const App = {
             init: () => {
-                document.getElementById('login-form').addEventListener('submit', App.handleLogin);
+                document.getElementById('btn-login').addEventListener('click', App.handleLogin);
                 
-                // Cek jika sudah log masuk (session mockup)
-                const storedUser = localStorage.getItem('sistem_inovasi_user');
-                if (storedUser) {
-                    currentUser = JSON.parse(storedUser);
-                    App.showMainApp();
-                }
-            },
-            
-            showToast: (msg) => {
-                const toast = document.getElementById("toast");
-                document.getElementById("toast-msg").innerText = msg;
-                toast.className = "show";
-                setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
-            },
-            
-            showLoading: (show) => {
-                document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+                // Form Admin Submit Listeners
+                document.getElementById('form-add-kriteria').addEventListener('submit', App.submitAddKriteria);
+                document.getElementById('form-add-juri').addEventListener('submit', App.submitAddJuri);
+                document.getElementById('form-add-peserta').addEventListener('submit', App.submitAddPeserta);
+                
+                document.getElementById('form-edit-juri').addEventListener('submit', App.submitEditJuri);
+                document.getElementById('form-edit-peserta').addEventListener('submit', App.submitEditPeserta);
             },
 
             handleLogin: async (e) => {
-                e.preventDefault();
-                const id = document.getElementById('login-id').value.trim();
+                if(e) e.preventDefault();
+                const id = document.getElementById('login-id').value.trim().toUpperCase();
                 const pass = document.getElementById('login-pass').value.trim();
                 const btn = document.getElementById('btn-login');
-                const errDiv = document.getElementById('login-error');
-                
-                btn.innerHTML = '<div class="loader !w-5 !h-5 !border-2"></div> Memproses...';
-                btn.disabled = true;
-                errDiv.classList.add('hidden');
+
+                if (!id || !pass) return UI.toast("Sila isi ID dan Kod Akses.", "error");
 
                 try {
-                    const user = await Server.login(id, pass);
+                    btn.innerHTML = `<i class="ph ph-spinner animate-spin text-xl"></i> Mengesahkan...`;
+                    btn.disabled = true;
+
+                    const user = await Server.post('login', { id, pass });
                     currentUser = user;
-                    localStorage.setItem('sistem_inovasi_user', JSON.stringify(user));
-                    App.showMainApp();
+                    
+                    UI.toast(`Selamat kembali, ${user.nama}`);
+                    UI.userInfo.innerText = user.role === 'admin' ? "Pentadbir Sistem" : `Juri: ${user.nama} (${user.id})`;
+                    
+                    if (user.role === 'admin') {
+                        UI.tabAdmin.classList.remove('hidden');
+                    } else {
+                        UI.tabAdmin.classList.add('hidden');
+                    }
+
+                    UI.loginView.classList.add('hidden');
+                    UI.mainView.classList.replace('hidden', 'flex');
+                    
+                    App.switchTab('borang');
+                    App.loadPesertaDropdown();
+
                 } catch (error) {
-                    errDiv.innerText = error.message || "Gagal log masuk. Sila cuba lagi.";
-                    errDiv.classList.remove('hidden');
+                    UI.toast(error.message, "error");
+                    document.getElementById('login-pass').value = '';
+                } finally {
+                    btn.innerHTML = `<span>Log Masuk</span><i class="ph ph-arrow-right font-bold"></i>`;
+                    btn.disabled = false;
                 }
-                
-                btn.innerHTML = '<span>Log Masuk</span> <i class="ph-bold ph-arrow-right"></i>';
-                btn.disabled = false;
             },
 
             logout: () => {
-                localStorage.removeItem('sistem_inovasi_user');
                 currentUser = null;
-                document.getElementById('main-layout').classList.add('hidden');
-                document.getElementById('view-login').classList.remove('hidden');
-                document.getElementById('login-form').reset();
+                document.getElementById('login-id').value = '';
+                document.getElementById('login-pass').value = '';
+                UI.mainView.classList.replace('flex', 'hidden');
+                UI.loginView.classList.remove('hidden');
+                UI.toast("Log keluar berjaya.");
             },
 
-            showMainApp: () => {
-                document.getElementById('view-login').classList.add('hidden');
-                document.getElementById('main-layout').classList.remove('hidden');
-                
-                document.getElementById('user-name').innerText = currentUser.nama;
-                document.getElementById('user-role').innerText = "ID: " + currentUser.id;
-
-                if (currentUser.role === 'admin') {
-                    document.getElementById('nav-admin').classList.remove('hidden');
-                    document.getElementById('nav-borang').classList.add('hidden');
-                    App.switchTab('overview');
-                } else {
-                    document.getElementById('nav-admin').classList.add('hidden');
-                    document.getElementById('nav-borang').classList.remove('hidden');
-                    App.switchTab('borang');
-                }
-            },
-
-            switchTab: (tab) => {
-                document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.classList.remove('text-yellow-400', 'border-yellow-400');
-                    btn.classList.add('text-slate-400', 'border-transparent');
+            switchTab: (tabId) => {
+                ['borang', 'overview', 'admin'].forEach(t => {
+                    document.getElementById(`view-${t}`).classList.add('hidden');
+                    document.getElementById(`tab-${t}`).classList.remove('active', 'text-emerald-400', 'border-b-2', 'border-emerald-500');
+                    document.getElementById(`tab-${t}`).classList.add('text-slate-400');
                 });
-                
-                if(tab === 'borang') {
-                    document.getElementById('nav-borang').classList.add('text-yellow-400', 'border-yellow-400');
-                    document.getElementById('nav-borang').classList.remove('text-slate-400', 'border-transparent');
-                    document.getElementById('view-scoring').classList.remove('hidden');
-                    document.getElementById('view-overview').classList.add('hidden');
-                    document.getElementById('view-admin').classList.add('hidden');
-                    Scoring.init();
-                } else if(tab === 'overview') {
-                    document.getElementById('nav-overview').classList.add('text-yellow-400', 'border-yellow-400');
-                    document.getElementById('nav-overview').classList.remove('text-slate-400', 'border-transparent');
-                    document.getElementById('view-scoring').classList.add('hidden');
-                    document.getElementById('view-overview').classList.remove('hidden');
-                    document.getElementById('view-admin').classList.add('hidden');
-                    Dashboard.init();
-                } else if(tab === 'admin') {
-                    document.getElementById('nav-admin').classList.add('text-yellow-400', 'border-yellow-400');
-                    document.getElementById('nav-admin').classList.remove('text-slate-400', 'border-transparent');
-                    document.getElementById('view-scoring').classList.add('hidden');
-                    document.getElementById('view-overview').classList.add('hidden');
-                    document.getElementById('view-admin').classList.remove('hidden');
-                    AdminUI.init();
-                    AdminUI.loadData();
-                }
-            }
-        };
 
-        // =====================================================================
-        // 3. MODUL PEMARKAHAN (JURI)
-        // =====================================================================
-        const Scoring = {
-            init: async () => {
-                document.getElementById('lbl-kat-juri').innerText = currentCategory;
-                document.getElementById('form-markah').classList.add('hidden');
-                document.getElementById('peserta-info').classList.add('hidden');
-                document.getElementById('select-peserta').innerHTML = '<option value="">Memuat turun...</option>';
-                
+                document.getElementById(`view-${tabId}`).classList.remove('hidden');
+                const activeTab = document.getElementById(`tab-${tabId}`);
+                activeTab.classList.remove('text-slate-400');
+                activeTab.classList.add('active', 'text-emerald-400', 'border-b-2', 'border-emerald-500');
+
+                if (tabId === 'overview') App.loadDashboardData();
+                if (tabId === 'admin') App.loadAdminData();
+            },
+
+            loadPesertaDropdown: async () => {
                 try {
-                    // Fetch Peserta & Kriteria selari
-                    const [pList, kList] = await Promise.all([
-                        Server.getPeserta(currentCategory),
-                        Server.getConfig(currentCategory)
+                    // Fetch both list to populate dropdown
+                    const [pegawai, petani] = await Promise.all([
+                        Server.post('getPeserta', { kategori: 'Pegawai' }),
+                        Server.post('getPeserta', { kategori: 'Petani' })
                     ]);
                     
-                    pesertaList = pList;
-                    kriteriaList = kList;
-                    
-                    let options = '<option value="">-- Sila Pilih Peserta --</option>';
-                    pList.forEach(p => { options += `<option value="${p.id}">${p.id} - ${p.nama}</option>`; });
-                    
+                    pesertaData = [...pegawai, ...petani];
                     const select = document.getElementById('select-peserta');
-                    select.innerHTML = options;
-                    select.onchange = Scoring.handlePesertaSelect;
+                    select.innerHTML = '<option value="">Sila Pilih Peserta...</option>';
                     
-                    document.getElementById('form-markah').onsubmit = Scoring.submitScores;
+                    // Group by category
+                    let optPegawai = '<optgroup label="Kategori Pegawai">';
+                    pegawai.forEach(p => optPegawai += `<option value="${p.id}">${p.id} - ${p.tajuk}</option>`);
+                    optPegawai += '</optgroup>';
+                    
+                    let optPetani = '<optgroup label="Kategori Petani">';
+                    petani.forEach(p => optPetani += `<option value="${p.id}">${p.id} - ${p.tajuk}</option>`);
+                    optPetani += '</optgroup>';
+
+                    select.innerHTML += optPegawai + optPetani;
+
                 } catch (error) {
-                    alert("Ralat memuat turun data: " + error.message);
+                    UI.toast("Gagal memuat senarai peserta.", "error");
                 }
             },
 
-            changeCategory: () => {
-                currentCategory = currentCategory === "Pegawai" ? "Petani" : "Pegawai";
-                Scoring.init();
-            },
-
-            // Pengesahan Input Markah Secara Automatik
-            validateInput: (el, max) => {
-                let val = parseFloat(el.value);
+            loadBorang: async () => {
+                const pesertaId = document.getElementById('select-peserta').value;
+                const container = document.getElementById('borang-container');
+                const emptyState = document.getElementById('empty-state');
+                const pInfo = document.getElementById('peserta-info');
                 
-                // Jika markah dilebihi wajaran, reject dan flash merah
-                if (val > max) {
-                    el.value = max; // Paksa tukar kepada markah penuh
-                    
-                    // Tambah class merah untuk amaran
-                    el.classList.add('!border-red-500', '!bg-red-100', '!text-red-700', 'ring-2', 'ring-red-500');
-                    
-                    // Buang class ralat selepas 1 saat
-                    setTimeout(() => {
-                        el.classList.remove('!border-red-500', '!bg-red-100', '!text-red-700', 'ring-2', 'ring-red-500');
-                    }, 1000);
-                } else if (val < 0) {
-                    el.value = 0; // Elak markah negatif
-                }
-                
-                // Terus kira total di bawah
-                Scoring.calculateTotal();
-            },
-
-            handlePesertaSelect: async (e) => {
-                const pId = e.target.value;
-                if(!pId) {
-                    document.getElementById('form-markah').classList.add('hidden');
-                    document.getElementById('peserta-info').classList.add('hidden');
+                if (!pesertaId) {
+                    container.classList.add('hidden');
+                    pInfo.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
                     return;
                 }
-                
-                const p = pesertaList.find(x => x.id === pId);
+
+                emptyState.classList.add('hidden');
+                pInfo.classList.remove('hidden');
+                container.classList.remove('hidden');
+
+                const p = pesertaData.find(x => x.id === pesertaId);
                 document.getElementById('info-tajuk').innerText = p.tajuk;
-                document.getElementById('peserta-info').classList.remove('hidden');
+                document.getElementById('info-nama').innerText = p.nama;
                 
-                App.showLoading(true);
-                // Bina Form HTML
-                let html = '';
-                kriteriaList.forEach((k, index) => {
-                    html += `
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="flex-1">
-                            <p class="text-xs font-bold text-blue-600 mb-1">SOALAN ${k.kod.toUpperCase()}</p>
-                            <p class="text-sm text-slate-800 font-medium">${k.desc}</p>
-                        </div>
-                        <div class="w-full sm:w-32 shrink-0">
-                            <label class="text-[10px] font-bold text-slate-400 block mb-1">MARKAH (MAX: ${k.max})</label>
-                            <input type="number" id="input_${k.id}" name="${k.id}" min="0" max="${k.max}" step="0.5" required
-                                class="w-full text-center font-bold text-lg p-3 bg-slate-50 border border-slate-300 rounded-xl focus:border-blue-500 score-input"
-                                oninput="Scoring.validateInput(this, ${k.max})">
-                        </div>
-                    </div>`;
-                });
-                document.getElementById('soalan-container').innerHTML = html;
-                
-                // Semak jika ada markah sedia ada
+                const badge = document.getElementById('badge-kategori');
+                badge.innerText = p.kategori;
+                badge.className = p.kategori === 'Pegawai' 
+                    ? 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-orange-100 text-orange-700'
+                    : 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700';
+
+                // Fetch Config & Existing Scores
                 try {
-                    const existing = await Server.getExistingScore(currentUser.id, pId);
-                    if (existing) {
-                        for(let kId in existing) {
-                            if(document.getElementById(`input_${kId}`)) {
-                                document.getElementById(`input_${kId}`).value = existing[kId];
-                            }
-                        }
-                    }
-                } catch(err) { console.error("Tiada rekod lama", err); }
+                    UI.toast("Memuatkan borang...");
+                    const [config, existingScores] = await Promise.all([
+                        Server.post('getConfig', { kategori: p.kategori }),
+                        Server.post('getExistingScore', { juriId: currentUser.id, pesertaId: p.id })
+                    ]);
+                    
+                    configData = config;
+                    App.renderBorang(config, existingScores);
+
+                } catch (error) {
+                    UI.toast("Ralat sistem: " + error.message, "error");
+                }
+            },
+
+            renderBorang: (config, existingScores) => {
+                const list = document.getElementById('kriteria-list');
+                list.innerHTML = '';
                 
-                Scoring.calculateTotal();
-                document.getElementById('form-markah').classList.remove('hidden');
-                App.showLoading(false);
+                config.forEach((k, index) => {
+                    const markah = existingScores ? (existingScores[k.id] || '') : '';
+                    
+                    const item = document.createElement('div');
+                    item.className = "flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 hover:bg-slate-50 transition gap-3";
+                    item.innerHTML = `
+                        <div class="flex-1 pr-0 sm:pr-4">
+                            <div class="flex items-start gap-3">
+                                <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 text-slate-500 font-bold flex items-center justify-center text-sm border border-slate-200">${k.kod}</span>
+                                <div>
+                                    <p class="text-sm text-slate-800 font-medium leading-snug">${k.desc}</p>
+                                    <p class="text-xs text-slate-400 mt-1 font-medium tracking-wide">Max: ${k.max} Markah</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 flex items-center self-end sm:self-auto w-full sm:w-32">
+                            <div class="relative w-full">
+                                <input type="number" id="input-${k.id}" data-max="${k.max}" value="${markah}" min="0" max="${k.max}" step="0.1" class="markah-input w-full text-center text-lg font-bold text-emerald-700 bg-white border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none transition placeholder:text-slate-300 placeholder:font-normal" placeholder="0.0" oninput="App.validateMarkah(this); App.calculateTotal();">
+                                <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none">
+                                    <span class="text-sm font-bold text-slate-300">/${k.max}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+                
+                App.calculateTotal();
+            },
+
+            validateMarkah: (inputElement) => {
+                const max = parseFloat(inputElement.getAttribute('data-max'));
+                let val = parseFloat(inputElement.value);
+                
+                if (isNaN(val)) return; // Allow empty
+                
+                if (val < 0) {
+                    inputElement.value = 0;
+                } else if (val > max) {
+                    inputElement.value = max;
+                    // Flash red to indicate max limit reached
+                    inputElement.classList.add('input-error-flash');
+                    setTimeout(() => inputElement.classList.remove('input-error-flash'), 1000);
+                    UI.toast(`Markah ditukar ke tahap maksimum (${max})`, "error");
+                }
             },
 
             calculateTotal: () => {
                 let total = 0;
-                document.querySelectorAll('.score-input').forEach(input => {
-                    let val = parseFloat(input.value) || 0;
+                const inputs = document.querySelectorAll('.markah-input');
+                inputs.forEach(input => {
+                    const val = parseFloat(input.value) || 0;
                     total += val;
                 });
-                document.getElementById('live-total').innerHTML = `${total} <span class="text-sm font-normal text-slate-400">/ 100</span>`;
+                
+                const totalMax = configData.reduce((sum, item) => sum + parseInt(item.max), 0);
+                const percentage = totalMax > 0 ? ((total / totalMax) * 100).toFixed(1) : 0;
+                
+                document.getElementById('total-score').innerText = `${percentage}%`;
             },
 
-            submitScores: async (e) => {
-                e.preventDefault();
-                const pId = document.getElementById('select-peserta').value;
-                if(!pId) return;
+            submitMarkah: async () => {
+                const pesertaId = document.getElementById('select-peserta').value;
+                if (!pesertaId) return UI.toast("Pilih peserta dahulu.", "error");
 
-                const btn = document.getElementById('btn-submit-markah');
-                btn.innerHTML = 'Menyimpan... <div class="loader !w-4 !h-4 !border-2"></div>';
-                btn.disabled = true;
-
+                const inputs = document.querySelectorAll('.markah-input');
                 let markahData = {};
-                kriteriaList.forEach(k => {
-                    markahData[k.id] = parseFloat(document.getElementById(`input_${k.id}`).value) || 0;
+                let isValid = true;
+                
+                inputs.forEach(input => {
+                    const val = input.value;
+                    if (val === '') isValid = false; // Mesti isi semua
+                    markahData[input.id.replace('input-', '')] = parseFloat(val) || 0;
                 });
 
+                if (!isValid) return UI.toast("Sila isi semua kotak markah.", "error");
+
+                const btn = document.getElementById('btn-submit');
+                btn.innerHTML = `<i class="ph ph-spinner animate-spin text-xl"></i> Menyimpan...`;
+                btn.disabled = true;
+
                 try {
-                    await Server.submitScore(currentUser.id, pId, markahData);
-                    App.showToast("Markah berjaya disimpan!");
-                    document.getElementById('select-peserta').value = "";
-                    document.getElementById('form-markah').classList.add('hidden');
-                    document.getElementById('peserta-info').classList.add('hidden');
-                    window.scrollTo(0, 0);
+                    await Server.post('submitScore', {
+                        juriId: currentUser.id,
+                        pesertaId: pesertaId,
+                        markahData: markahData
+                    });
+                    
+                    UI.toast("Markah berjaya disimpan!");
+                    
                 } catch (error) {
-                    alert("Gagal menyimpan markah: " + error.message);
+                    UI.toast("Gagal menyimpan markah: " + error.message, "error");
+                } finally {
+                    btn.innerHTML = `<i class="ph ph-floppy-disk text-xl"></i> Hantar Markah`;
+                    btn.disabled = false;
                 }
-
-                btn.innerHTML = 'Simpan Markah <i class="ph-bold ph-floppy-disk text-lg"></i>';
-                btn.disabled = false;
-            }
-        };
-
-        // =====================================================================
-        // 4. MODUL KEPUTUSAN (DASHBOARD)
-        // =====================================================================
-        const Dashboard = {
-            currentKategori: "Pegawai",
-
-            init: () => {
-                Dashboard.loadData(Dashboard.currentKategori);
             },
 
-            loadData: async (kategori) => {
-                Dashboard.currentKategori = kategori;
-                document.getElementById('btn-dash-pegawai').className = kategori === 'Pegawai' ? "px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow" : "px-4 py-2 bg-slate-200 text-slate-600 hover:bg-slate-300 text-sm font-bold rounded-lg";
-                document.getElementById('btn-dash-petani').className = kategori === 'Petani' ? "px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow" : "px-4 py-2 bg-slate-200 text-slate-600 hover:bg-slate-300 text-sm font-bold rounded-lg";
+            loadDashboardData: async () => {
+                const kategori = document.getElementById('filter-kategori').value;
                 
-                App.showLoading(true);
                 try {
-                    const data = await Server.getDashboardData(kategori);
-                    Dashboard.renderChart(data);
-                    Dashboard.renderLeaderboard(data);
-                } catch(err) {
-                    console.error("Dashboard error:", err);
+                    UI.toast("Memuatkan analisis...", "success");
+                    const data = await Server.post('getDashboardData', { kategori: kategori });
+                    App.renderDashboard(data, kategori);
+                } catch (error) {
+                    UI.toast("Ralat muat dashboard: " + error.message, "error");
                 }
-                App.showLoading(false);
             },
 
-            renderChart: (data) => {
-                const ctx = document.getElementById('scoreChart').getContext('2d');
+            renderDashboard: (data, kategori) => {
+                // Top 3 Cards
+                const top3 = document.getElementById('top3-container');
+                top3.innerHTML = '';
+                
+                const medals = [
+                    { color: 'text-yellow-500', bg: 'bg-yellow-50 border-yellow-200', name: 'Johan' },
+                    { color: 'text-slate-400', bg: 'bg-slate-50 border-slate-200', name: 'Naib Johan' },
+                    { color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200', name: 'Tempat Ketiga' }
+                ];
+
+                for(let i=0; i<3; i++) {
+                    const p = data[i];
+                    if (p) {
+                        top3.innerHTML += `
+                            <div class="rounded-2xl border ${medals[i].bg} p-5 relative overflow-hidden">
+                                <div class="absolute -right-4 -top-4 opacity-10">
+                                    <i class="ph-fill ph-medal text-9xl ${medals[i].color}"></i>
+                                </div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider ${medals[i].color} mb-1">${medals[i].name}</h4>
+                                <h3 class="font-bold text-slate-800 text-lg leading-tight truncate" title="${p.tajuk}">${p.tajuk}</h3>
+                                <p class="text-sm text-slate-500 truncate" title="${p.nama}">${p.nama}</p>
+                                <div class="mt-4 flex items-end justify-between relative z-10">
+                                    <div><span class="text-3xl font-black ${medals[i].color}">${p.average}%</span></div>
+                                    <div class="text-xs font-medium text-slate-500 px-2 py-1 bg-white/60 rounded-md">
+                                        <i class="ph ph-users"></i> ${p.totalJuri} Juri Selesai
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+
+                // Leaderboard List
+                const list = document.getElementById('leaderboard-list');
+                list.innerHTML = '';
+                data.forEach((p, i) => {
+                    let rankStyle = "text-slate-400 font-bold";
+                    if(i===0) rankStyle = "text-yellow-500 font-black";
+                    if(i===1) rankStyle = "text-slate-600 font-black";
+                    if(i===2) rankStyle = "text-amber-600 font-black";
+                    
+                    list.innerHTML += `
+                        <div class="flex items-center justify-between p-3 border-b border-slate-100 hover:bg-slate-50 transition">
+                            <div class="flex items-center gap-3 overflow-hidden">
+                                <div class="w-6 text-center ${rankStyle}">${i+1}</div>
+                                <div class="truncate">
+                                    <p class="text-sm font-bold text-slate-800 truncate" title="${p.tajuk}">${p.tajuk}</p>
+                                    <p class="text-[11px] text-slate-500 truncate">${p.nama}</p>
+                                </div>
+                            </div>
+                            <div class="text-right pl-2">
+                                <p class="text-sm font-bold text-emerald-600">${p.average}%</p>
+                                <p class="text-[10px] text-slate-400">${p.totalJuri} Penilai</p>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Render Chart
                 if (chartInstance) chartInstance.destroy();
                 
-                const labels = data.map(d => d.id);
-                const scores = data.map(d => parseFloat(d.average));
-                
+                const ctx = document.getElementById('scoreChart').getContext('2d');
                 chartInstance = new Chart(ctx, {
                     type: 'bar',
                     data: {
-                        labels: labels,
+                        labels: data.map(d => d.id),
                         datasets: [{
                             label: 'Purata Markah (%)',
-                            data: scores,
-                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
-                            borderColor: 'rgb(37, 99, 235)',
-                            borderWidth: 1,
-                            borderRadius: 4
+                            data: data.map(d => d.average),
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            barPercentage: 0.5
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
-                        scales: { y: { beginAtZero: true, max: 100 } }
+                        scales: {
+                            y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
                     }
                 });
             },
 
-            renderLeaderboard: (data) => {
-                const top3 = document.getElementById('top3-container');
-                const tbody = document.getElementById('leaderboard-body');
-                top3.innerHTML = ''; tbody.innerHTML = '';
-                
-                if (data.length === 0) {
-                    top3.innerHTML = '<p class="text-center text-slate-500 text-sm italic mt-10">Tiada data wujud.</p>';
-                    tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400">Tiada rekod pemarkahan.</td></tr>';
-                    return;
-                }
-
-                // Render Top 3 Cards
-                data.slice(0, 3).forEach((d, i) => {
-                    const colors = ['text-yellow-400', 'text-slate-300', 'text-amber-600'];
-                    const medal = colors[i] || 'text-slate-400';
-                    top3.innerHTML += `
-                    <div class="bg-white/10 p-3 rounded-xl flex items-center gap-3 border border-white/5">
-                        <div class="bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center font-black ${medal}">${i+1}</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-bold text-sm truncate">${d.tajuk}</p>
-                            <p class="text-[10px] text-slate-400 truncate">${d.nama}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-lg font-black text-yellow-400">${d.average}</p>
-                        </div>
-                    </div>`;
-                });
-
-                // Render Table
-                data.forEach((d, i) => {
-                    tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="p-4 font-bold text-slate-600">${i+1}</td>
-                        <td class="p-4">
-                            <p class="font-bold text-slate-800">${d.tajuk}</p>
-                            <p class="text-xs text-slate-500">${d.id} • ${d.nama}</p>
-                        </td>
-                        <td class="p-4 text-center">
-                            <span class="bg-slate-100 text-slate-600 px-2 py-1 rounded text-xs font-bold">${d.totalJuri} Juri</span>
-                        </td>
-                        <td class="p-4 text-right">
-                            <span class="text-base font-black text-blue-600">${d.average}</span>
-                        </td>
-                    </tr>`;
-                });
-            }
-        };
-
-        // =====================================================================
-        // 5. MODUL ADMIN
-        // =====================================================================
-        const AdminUI = {
-            juriList: [],
-            pesertaList: [],
-
-            init: () => {
-                document.getElementById('form-add-juri').onsubmit = AdminUI.addJuri;
-                document.getElementById('form-add-peserta').onsubmit = AdminUI.addPeserta;
-                document.getElementById('form-add-kriteria').onsubmit = AdminUI.addKriteria;
-                document.getElementById('form-update-juri').onsubmit = AdminUI.submitUpdateJuri;
-                document.getElementById('form-update-peserta').onsubmit = AdminUI.submitUpdatePeserta;
-                document.getElementById('btn-reset-markah').onclick = AdminUI.deleteMarkahPeserta;
-            },
-
-            loadData: async () => {
+            loadAdminData: async () => {
                 try {
+                    UI.toast("Memuat data pentadbir...");
                     const [juri, peserta] = await Promise.all([
-                        Server.getAllJuri(),
-                        Server.getAllPesertaAdmin()
+                        Server.post('getAllJuri'),
+                        Server.post('getAllPesertaAdmin')
                     ]);
-                    AdminUI.juriList = juri;
-                    AdminUI.pesertaList = peserta;
-                    AdminUI.renderJuriList();
-                    AdminUI.renderPesertaList();
-                } catch(err) {
-                    console.error("Gagal memuat turun data admin", err);
+                    adminJuriList = juri;
+                    adminPesertaList = peserta;
+                    App.renderJuriList();
+                    App.renderPesertaList();
+                } catch (error) {
+                    UI.toast("Gagal muat data admin: " + error.message, "error");
                 }
             },
 
+            // Juri CRUD
             renderJuriList: () => {
-                const tbody = document.getElementById('table-body-juri');
+                const tbody = document.getElementById('juri-table-body');
                 tbody.innerHTML = '';
-                if(AdminUI.juriList.length === 0) return tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Tiada rekod.</td></tr>`;
-                
-                AdminUI.juriList.forEach(j => {
-                    const statusBadge = j.status === 'Aktif' 
-                        ? '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">Aktif</span>' 
-                        : '<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">Tidak Aktif</span>';
+                adminJuriList.forEach(j => {
+                    const statusClass = j.status === 'Aktif' ? 'text-emerald-600 bg-emerald-50' : 'text-red-600 bg-red-50';
                     tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="p-3 font-semibold text-slate-800">${j.id}</td>
-                        <td class="p-3">
-                            <p class="font-bold text-slate-800">${j.nama}</p>
-                            <p class="text-xs text-slate-400">Passcode: ${j.kod}</p>
-                        </td>
-                        <td class="p-3">${statusBadge}</td>
-                        <td class="p-3 text-right">
-                            <button onclick="AdminUI.openEditJuri('${j.id}')" class="text-blue-500 hover:text-blue-700 p-1"><i class="ph-bold ph-pencil-simple text-lg"></i></button>
-                            <button onclick="AdminUI.deleteJuri('${j.id}')" class="text-red-500 hover:text-red-700 p-1"><i class="ph-bold ph-trash text-lg"></i></button>
-                        </td>
-                    </tr>`;
+                        <tr class="hover:bg-white transition">
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-slate-800">${j.id}</div>
+                                <div class="text-xs text-slate-500">${j.nama}</div>
+                            </td>
+                            <td class="py-3 px-4 font-mono text-xs text-slate-600">${j.kod}</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${statusClass}">${j.status}</span></td>
+                            <td class="py-3 px-4 text-right">
+                                <button onclick="App.openEditJuri('${j.id}')" class="text-blue-500 hover:bg-blue-50 p-1.5 rounded-lg transition" title="Edit"><i class="ph ph-pencil-simple text-lg"></i></button>
+                                <button onclick="App.deleteJuri('${j.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition ml-1" title="Padam"><i class="ph ph-trash text-lg"></i></button>
+                            </td>
+                        </tr>
+                    `;
                 });
             },
-
-            renderPesertaList: () => {
-                const tbody = document.getElementById('table-body-peserta');
-                tbody.innerHTML = '';
-                if(AdminUI.pesertaList.length === 0) return tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400">Tiada rekod.</td></tr>`;
-                
-                AdminUI.pesertaList.forEach(p => {
-                    const katColor = p.kategori === 'Pegawai' ? 'text-yellow-600 bg-yellow-50' : 'text-green-600 bg-green-50';
-                    tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="p-3"><span class="px-2 py-1 rounded text-xs font-bold border border-current ${katColor}">${p.kategori}</span></td>
-                        <td class="p-3">
-                            <p class="font-bold text-slate-800 truncate max-w-[200px] sm:max-w-xs" title="${p.tajuk}">${p.tajuk}</p>
-                            <p class="text-xs text-slate-500 truncate max-w-[200px] sm:max-w-xs">${p.id} • ${p.nama}</p>
-                        </td>
-                        <td class="p-3 text-right">
-                            <button onclick="AdminUI.openEditPeserta('${p.id}')" class="text-emerald-600 hover:text-emerald-800 p-1" title="Edit/Urus Markah"><i class="ph-bold ph-pencil-simple text-lg"></i></button>
-                            <button onclick="AdminUI.deletePeserta('${p.id}')" class="text-red-500 hover:text-red-700 p-1" title="Padam Peserta & Markah"><i class="ph-bold ph-trash text-lg"></i></button>
-                        </td>
-                    </tr>`;
-                });
-            },
-
-            addJuri: async (e) => {
-                e.preventDefault();
-                const btn = e.target.querySelector('button');
-                btn.innerText = "Menyimpan..."; btn.disabled = true;
-                const data = {
-                    id: document.getElementById('new-juri-id').value.trim(),
-                    nama: document.getElementById('new-juri-nama').value.trim(),
-                    kod: document.getElementById('new-juri-kod').value.trim(),
-                    status: document.getElementById('new-juri-status').value
-                };
+            
+            submitAddJuri: async (e) => {
+                const btn = e.target.querySelector('button[type="submit"]');
                 try {
-                    await Server.addJuri(data);
-                    App.showToast("Juri berjaya ditambah!");
+                    btn.innerHTML = "..."; btn.disabled = true;
+                    await Server.post('addJuri', {
+                        id: document.getElementById('j-id').value.toUpperCase(),
+                        nama: document.getElementById('j-nama').value,
+                        kod: document.getElementById('j-kod').value,
+                        status: document.getElementById('j-status').value
+                    });
+                    UI.toast("Juri ditambah!");
                     e.target.reset();
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
-                btn.innerText = "Tambah Juri"; btn.disabled = false;
+                    App.loadAdminData();
+                } catch (error) { UI.toast(error.message, "error"); }
+                finally { btn.innerHTML = "Tambah"; btn.disabled = false; }
             },
 
             openEditJuri: (id) => {
-                const j = AdminUI.juriList.find(x => x.id === id);
-                if(!j) return;
-                document.getElementById('edit-juri-oldid').value = j.id;
-                document.getElementById('edit-juri-id').value = j.id;
-                document.getElementById('edit-juri-nama').value = j.nama;
-                document.getElementById('edit-juri-kod').value = j.kod;
-                document.getElementById('edit-juri-status').value = j.status;
+                const juri = adminJuriList.find(x => x.id === id);
+                if(!juri) return;
+                document.getElementById('edit-juri-oldid').value = juri.id;
+                document.getElementById('edit-juri-id').value = juri.id;
+                document.getElementById('edit-juri-nama').value = juri.nama;
+                document.getElementById('edit-juri-kod').value = juri.kod;
+                document.getElementById('edit-juri-status').value = juri.status;
                 document.getElementById('modal-edit-juri').classList.remove('hidden');
             },
 
-            submitUpdateJuri: async (e) => {
-                e.preventDefault();
+            submitEditJuri: async (e) => {
                 const btn = e.target.querySelector('button[type="submit"]');
-                btn.innerText = "Simpan..."; btn.disabled = true;
-                const oldId = document.getElementById('edit-juri-oldid').value;
-                const data = {
-                    id: document.getElementById('edit-juri-id').value.trim(),
-                    nama: document.getElementById('edit-juri-nama').value.trim(),
-                    kod: document.getElementById('edit-juri-kod').value.trim(),
-                    status: document.getElementById('edit-juri-status').value
-                };
                 try {
-                    await Server.updateJuri(oldId, data);
-                    App.showToast("Maklumat Juri dikemas kini!");
+                    btn.innerHTML = "Menyimpan..."; btn.disabled = true;
+                    await Server.post('updateJuri', {
+                        oldId: document.getElementById('edit-juri-oldid').value,
+                        data: {
+                            id: document.getElementById('edit-juri-id').value.toUpperCase(),
+                            nama: document.getElementById('edit-juri-nama').value,
+                            kod: document.getElementById('edit-juri-kod').value,
+                            status: document.getElementById('edit-juri-status').value
+                        }
+                    });
+                    UI.toast("Juri dikemaskini!");
                     document.getElementById('modal-edit-juri').classList.add('hidden');
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
-                btn.innerText = "Simpan"; btn.disabled = false;
+                    App.loadAdminData();
+                } catch (error) { UI.toast(error.message, "error"); }
+                finally { btn.innerHTML = "Simpan Perubahan"; btn.disabled = false; }
             },
 
-            deleteJuri: async (id) => {
-                if(!confirm(`Adakah anda pasti untuk memadam Juri ${id}?`)) return;
-                try {
-                    await Server.deleteJuri(id);
-                    App.showToast("Juri berjaya dipadam!");
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
+            deleteJuri: (id) => {
+                UI.confirm(`Adakah anda pasti mahu memadam juri ${id}? Tindakan ini tidak boleh diundur.`, async () => {
+                    try {
+                        UI.toast("Memadam juri...");
+                        await Server.post('deleteJuri', { id: id });
+                        UI.toast("Juri dipadam.");
+                        App.loadAdminData();
+                    } catch(e) { UI.toast(e.message, "error"); }
+                });
             },
 
-            addPeserta: async (e) => {
-                e.preventDefault();
-                const btn = e.target.querySelector('button');
-                btn.innerText = "Menyimpan..."; btn.disabled = true;
-                const dateStr = new Date().toLocaleDateString('en-GB');
-                const data = {
-                    id: document.getElementById('new-peserta-id').value.trim(),
-                    tarikh: dateStr,
-                    kategori: document.getElementById('new-peserta-kat').value,
-                    tajuk: document.getElementById('new-peserta-tajuk').value.trim(),
-                    nama: document.getElementById('new-peserta-nama').value.trim()
-                };
+            // Peserta CRUD
+            renderPesertaList: () => {
+                const tbody = document.getElementById('peserta-table-body');
+                tbody.innerHTML = '';
+                adminPesertaList.forEach(p => {
+                    const kStyle = p.kategori === 'Pegawai' ? 'border-orange-400 text-orange-600' : 'border-emerald-400 text-emerald-600';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-white transition">
+                            <td class="py-3 px-4"><span class="px-2 py-1 rounded-md text-[10px] font-bold border ${kStyle}">${p.kategori}</span></td>
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-slate-800">${p.tajuk}</div>
+                                <div class="text-xs text-slate-500">${p.id} &bull; ${p.nama}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <button onclick="App.openEditPeserta('${p.id}')" class="text-blue-500 hover:bg-blue-50 p-1.5 rounded-lg transition" title="Edit"><i class="ph ph-pencil-simple text-lg"></i></button>
+                                <button onclick="App.deletePeserta('${p.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition ml-1" title="Padam"><i class="ph ph-trash text-lg"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            },
+
+            submitAddPeserta: async (e) => {
+                const btn = e.target.querySelector('button[type="submit"]');
                 try {
-                    await Server.addPeserta(data);
-                    App.showToast("Peserta berjaya ditambah!");
+                    btn.innerHTML = "..."; btn.disabled = true;
+                    await Server.post('addPeserta', {
+                        id: document.getElementById('p-id').value.toUpperCase(),
+                        tarikh: new Date().toLocaleDateString('en-GB'),
+                        kategori: document.getElementById('p-kat').value,
+                        tajuk: document.getElementById('p-tajuk').value,
+                        nama: document.getElementById('p-nama').value
+                    });
+                    UI.toast("Peserta ditambah!");
                     e.target.reset();
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
-                btn.innerText = "Tambah Peserta"; btn.disabled = false;
+                    App.loadAdminData();
+                    App.loadPesertaDropdown(); // Refresh Juri dropdown too
+                } catch (error) { UI.toast(error.message, "error"); }
+                finally { btn.innerHTML = "Tambah"; btn.disabled = false; }
             },
 
             openEditPeserta: (id) => {
-                const p = AdminUI.pesertaList.find(x => x.id === id);
+                const p = adminPesertaList.find(x => x.id === id);
                 if(!p) return;
                 document.getElementById('edit-peserta-oldid').value = p.id;
                 document.getElementById('edit-peserta-id').value = p.id;
                 document.getElementById('edit-peserta-kat').value = p.kategori;
                 document.getElementById('edit-peserta-tajuk').value = p.tajuk;
                 document.getElementById('edit-peserta-nama').value = p.nama;
+                
+                // Attach Reset Markah handler
+                document.getElementById('btn-reset-markah').onclick = () => App.resetMarkahPeserta(p.id);
+                
                 document.getElementById('modal-edit-peserta').classList.remove('hidden');
             },
 
-            submitUpdatePeserta: async (e) => {
-                e.preventDefault();
+            submitEditPeserta: async (e) => {
                 const btn = e.target.querySelector('button[type="submit"]');
-                btn.innerText = "Simpan..."; btn.disabled = true;
-                const oldId = document.getElementById('edit-peserta-oldid').value;
-                const data = {
-                    id: document.getElementById('edit-peserta-id').value.trim(),
-                    kategori: document.getElementById('edit-peserta-kat').value,
-                    tajuk: document.getElementById('edit-peserta-tajuk').value.trim(),
-                    nama: document.getElementById('edit-peserta-nama').value.trim()
-                };
                 try {
-                    await Server.updatePeserta(oldId, data);
-                    App.showToast("Maklumat Peserta dikemas kini!");
+                    btn.innerHTML = "Menyimpan..."; btn.disabled = true;
+                    await Server.post('updatePeserta', {
+                        oldId: document.getElementById('edit-peserta-oldid').value,
+                        data: {
+                            id: document.getElementById('edit-peserta-id').value.toUpperCase(),
+                            kategori: document.getElementById('edit-peserta-kat').value,
+                            tajuk: document.getElementById('edit-peserta-tajuk').value,
+                            nama: document.getElementById('edit-peserta-nama').value
+                        }
+                    });
+                    UI.toast("Maklumat peserta dikemaskini!");
                     document.getElementById('modal-edit-peserta').classList.add('hidden');
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
-                btn.innerText = "Simpan Kemaskini"; btn.disabled = false;
+                    App.loadAdminData();
+                    App.loadPesertaDropdown();
+                } catch (error) { UI.toast(error.message, "error"); }
+                finally { btn.innerHTML = "Simpan Perubahan"; btn.disabled = false; }
             },
 
-            deletePeserta: async (id) => {
-                if(!confirm(`AMARAN! Memadam peserta ${id} juga akan memadam SEMUA rekod markah mereka. Teruskan?`)) return;
-                try {
-                    await Server.deletePeserta(id);
-                    App.showToast("Peserta dan markahnya berjaya dipadam!");
-                    AdminUI.loadData();
-                } catch(err) { alert("Ralat: " + err.message); }
-            },
-            
-            deleteMarkahPeserta: async () => {
-                const id = document.getElementById('edit-peserta-oldid').value;
-                if(!confirm(`AMARAN! Anda pasti mahu memadam SEMUA markah dari semua Juri untuk peserta ${id}?`)) return;
-                const btn = document.getElementById('btn-reset-markah');
-                const orig = btn.innerText;
-                btn.innerText = "Memadam..."; btn.disabled = true;
-                try {
-                    await Server.resetMarkahPeserta(id);
-                    App.showToast("Semua rekod markah peserta ini telah dikosongkan!");
-                } catch(err) { alert("Ralat: " + err.message); }
-                btn.innerText = orig; btn.disabled = false;
+            deletePeserta: (id) => {
+                UI.confirm(`Amaran! Memadam peserta ${id} akan turut memadam SEMUA markah berkaitan peserta ini secara kekal. Teruskan?`, async () => {
+                    try {
+                        UI.toast("Memadam rekod & markah...");
+                        await Server.post('deletePeserta', { id: id });
+                        UI.toast("Peserta dan markah dipadam.");
+                        App.loadAdminData();
+                        App.loadPesertaDropdown();
+                    } catch(e) { UI.toast(e.message, "error"); }
+                });
             },
 
-            addKriteria: async (e) => {
-                e.preventDefault();
-                const btn = e.target.querySelector('button');
-                btn.innerText = "Menyimpan..."; btn.disabled = true;
-                
-                const data = {
-                    id: document.getElementById('kriteria-id').value.trim(),
-                    kategori: document.getElementById('kriteria-kat').value,
-                    kod: document.getElementById('kriteria-kod').value.trim(),
-                    desc: document.getElementById('kriteria-desc').value.trim(),
-                    max: document.getElementById('kriteria-max').value
-                };
+            resetMarkahPeserta: (id) => {
+                UI.confirm(`Anda pasti mahu memadam SEMUA markah dari semua juri untuk peserta ${id}? Tindakan ini tidak boleh diundur.`, async () => {
+                    try {
+                        UI.toast("Memadam markah...");
+                        await Server.post('resetMarkahPeserta', { id: id });
+                        UI.toast("Semua markah peserta telah diset semula.");
+                        document.getElementById('modal-edit-peserta').classList.add('hidden');
+                    } catch(e) { UI.toast(e.message, "error"); }
+                });
+            },
 
+            // Kriteria (Add Only)
+            submitAddKriteria: async (e) => {
+                const btn = e.target.querySelector('button[type="submit"]');
                 try {
-                    await Server.addKriteria(data);
-                    App.showToast("Kriteria/Soalan berjaya ditambah!");
+                    btn.innerHTML = "..."; btn.disabled = true;
+                    await Server.post('addKriteria', {
+                        id: document.getElementById('k-id').value.toUpperCase(),
+                        kategori: document.getElementById('k-kat').value,
+                        kod: document.getElementById('k-kod').value,
+                        desc: document.getElementById('k-desc').value,
+                        max: document.getElementById('k-max').value
+                    });
+                    UI.toast("Kriteria/Soalan berjaya ditambah!");
                     e.target.reset();
-                } catch (error) {
-                    alert("Ralat menambah kriteria: " + error.message);
-                }
-                
-                btn.innerText = "Simpan"; btn.disabled = false;
+                } catch (error) { UI.toast("Ralat ditambah: " + error.message, "error"); }
+                finally { btn.innerHTML = "Simpan"; btn.disabled = false; }
             }
         };
 
-        // Initialize App on Load
-        window.onload = App.init;
+        // Initialize App (Safe Boot sequence)
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', App.init);
+        } else {
+            App.init();
+        }
     </script>
 </body>
 </html>
