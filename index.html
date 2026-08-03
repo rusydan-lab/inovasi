@@ -321,13 +321,12 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                    <!-- Pengurusan Juri (Dikekalkan Responsif) -->
+                    <!-- Pengurusan Juri -->
                     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
                         <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
                             <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="ph-fill ph-user-circle-gear text-blue-500 text-lg"></i> Pengurusan Juri</h3>
                         </div>
                         <div class="p-4 border-b border-slate-100">
-                            <!-- Diubah suai dengan flex-wrap, shrink-0 dan min-w untuk elak button hilang -->
                             <form id="form-add-juri" class="flex flex-wrap items-end gap-2 w-full">
                                 <div><label class="block text-[10px] font-bold text-slate-400">ID (J001)</label>
                                 <input type="text" id="new-juri-id" required class="w-full sm:w-20 border border-slate-300 p-2 rounded-lg text-sm shrink-0"></div>
@@ -501,7 +500,7 @@
     <div id="toast" style="background-color: #10b981;"><i class="ph-bold ph-check-circle text-lg align-middle"></i> <span class="align-middle ml-1" id="toast-msg">Mesej berjaya disimpan!</span></div>
 
     <script>
-        const GAS_URL = "https://script.google.com/macros/s/AKfycbyr2rU3ZIba16NKaN4L5X-E6asvgwLebH1wRxiAYGmhyhdsRqwVElj9sdvOmocGif0-hw/exec"; 
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbx6bautlf7FiF0XwNqhdewH1lpCR2HNK9nHu4rLMCbleuq5w-gEIOOIah93hV-rvchKjg/exec"; 
         
         let currentUser = null;
         let kriteriaList = [];
@@ -713,11 +712,17 @@
                     let maklumatArr = [];
                     try { maklumatArr = JSON.parse(p.maklumat); } catch(e) {}
 
-                    if (p.jenis === "Kumpulan") {
+                    // LOGIK BAHARU: Kategori Pegawai sentiasa papar Bahagian (Jabatan)
+                    if (p.kategori === 'Pegawai') {
                         textTampil = `<span class="font-bold text-slate-800">${p.bahagian}</span><br><span class="text-xs text-slate-500">${p.tajuk}</span>`;
                     } else {
-                        const n = maklumatArr.length > 0 ? maklumatArr[0].nama : "Tiada Nama";
-                        textTampil = `<span class="font-bold text-slate-800">${n}</span><br><span class="text-xs text-slate-500">${p.tajuk}</span>`;
+                        // Kategori Petani
+                        if (p.jenis === "Kumpulan") {
+                            textTampil = `<span class="font-bold text-slate-800">${p.bahagian}</span><br><span class="text-xs text-slate-500">${p.tajuk}</span>`;
+                        } else {
+                            const n = maklumatArr.length > 0 ? maklumatArr[0].nama : "Tiada Nama";
+                            textTampil = `<span class="font-bold text-slate-800">${n}</span><br><span class="text-xs text-slate-500">${p.tajuk}</span>`;
+                        }
                     }
 
                     const div = document.createElement('div');
@@ -737,8 +742,16 @@
                 let displayPemilik = "";
                 try {
                     let arr = JSON.parse(p.maklumat);
-                    if(p.jenis === "Kumpulan") displayPemilik = `<i class="ph-fill ph-users mr-1"></i> ${p.bahagian} (${arr.length} Ahli)`;
-                    else displayPemilik = `<i class="ph-fill ph-user mr-1"></i> ${arr[0].nama}`;
+                    // LOGIK BAHARU: Kategori Pegawai sentiasa papar Bahagian (Jabatan)
+                    if (p.kategori === 'Pegawai') {
+                        const icon = p.jenis === "Kumpulan" ? "ph-users" : "ph-buildings";
+                        const ahliBadge = p.jenis === "Kumpulan" ? ` (${arr.length} Ahli)` : "";
+                        displayPemilik = `<i class="ph-fill ${icon} mr-1"></i> ${p.bahagian}${ahliBadge}`;
+                    } else {
+                        // Kategori Petani
+                        if(p.jenis === "Kumpulan") displayPemilik = `<i class="ph-fill ph-users mr-1"></i> ${p.bahagian} (${arr.length} Ahli)`;
+                        else displayPemilik = `<i class="ph-fill ph-user mr-1"></i> ${arr[0].nama}`;
+                    }
                 } catch(e) { displayPemilik = p.bahagian; }
 
                 document.getElementById('info-tajuk').innerText = p.tajuk;
