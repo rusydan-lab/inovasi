@@ -7,7 +7,7 @@
     <meta name="description" content="Sistem Pemarkahan Inovasi Jabatan Pertanian Negeri Kelantan">
     
     <!-- PWA Setup & Favicon -->
-    <meta name="theme-color" content="#1e293b">
+    <meta name="theme-color" content="#0f172a">
     <link rel="icon" href="https://i.postimg.cc/mZVBVg3Y/2.png" type="image/png">
     
     <!-- Tailwind CSS -->
@@ -18,7 +18,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
         body { font-family: 'Inter', sans-serif; }
         
         .fade-in { animation: fadeIn 0.4s ease-in-out; }
@@ -31,6 +31,29 @@
         ::-webkit-scrollbar-track { background: #f1f1f1; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Custom 3D Nav Tabs */
+        .nav-tab {
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-bottom-width: 4px;
+        }
+        .nav-tab-active {
+            background-color: #1e293b; /* slate-800 */
+            color: #facc15; /* yellow-400 */
+            border-bottom-color: #eab308; /* yellow-500 */
+            transform: translateY(-3px);
+            box-shadow: 0 4px 20px -5px rgba(234, 179, 8, 0.4); /* Glow effect */
+        }
+        .nav-tab-inactive {
+            background-color: transparent;
+            color: #94a3b8; /* slate-400 */
+            border-bottom-color: transparent;
+        }
+        .nav-tab-inactive:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0;
+        }
 
         /* Toast Notification */
         #toast {
@@ -55,6 +78,7 @@
 </head>
 <body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden bg-slate-50">
 
+    <!-- View Login -->
     <div id="view-login" class="flex-1 flex flex-col justify-center items-center p-4 bg-slate-900 relative">
         <div class="absolute inset-0 overflow-hidden pointer-events-none">
             <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
@@ -67,8 +91,8 @@
                 <img src="https://i.postimg.cc/mZVBVg3Y/2.png" alt="DOA Kelantan" class="h-16 object-contain drop-shadow-md">
             </div>
             
-            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Sistem Pemarkahan</h1>
-            <p class="text-sm text-slate-500 mb-8 mt-1">Anugerah Inovasi Teknologi Pertanian 2026</p>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Sistem Pemarkahan</h1>
+            <p class="text-sm font-medium text-slate-500 mb-8 mt-1">Anugerah Inovasi Teknologi Pertanian</p>
             
             <form id="login-form" class="space-y-4">
                 <div class="relative">
@@ -88,10 +112,11 @@
             <div id="login-error" class="hidden mt-4 text-red-500 text-sm font-medium bg-red-50 p-2 rounded-lg border border-red-100"></div>
         </div>
         <footer class="absolute bottom-6 text-center z-10">
-            <p class="text-slate-400 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
+            <p class="text-slate-400 text-xs font-medium tracking-wide">© Hak Cipta Terpelihara DOA Kelantan.</p>
         </footer>
     </div>
 
+    <!-- Main App Layout -->
     <div id="main-layout" class="hidden h-screen flex flex-col w-full bg-slate-50">
         <header class="bg-slate-900 text-white shadow-md z-20 shrink-0">
             <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
@@ -102,7 +127,7 @@
                     </div>
                     <div>
                         <h1 class="font-bold text-sm sm:text-base text-yellow-400 leading-tight">Anugerah Inovasi</h1>
-                        <p class="text-[10px] sm:text-xs text-slate-300">DOA Kelantan 2026</p>
+                        <p class="text-[10px] sm:text-xs text-slate-300">DOA Kelantan</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-4">
@@ -116,16 +141,17 @@
                 </div>
             </div>
             
-            <nav class="bg-slate-800 border-t border-slate-700">
-                <div class="max-w-7xl mx-auto px-2 flex overflow-x-auto no-scrollbar">
-                    <button id="nav-borang" onclick="App.switchTab('borang')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 text-yellow-400 border-b-2 border-yellow-400">
+            <!-- 3D Navigation Bar -->
+            <nav class="bg-slate-900 border-t border-slate-800 pt-4 pb-3 px-4 shadow-[inset_0_5px_10px_rgba(0,0,0,0.2)]">
+                <div class="max-w-7xl mx-auto flex gap-3 overflow-x-auto no-scrollbar">
+                    <button id="nav-borang" onclick="App.switchTab('borang')" class="nav-tab nav-tab-active flex-1 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
                         <i class="ph-bold ph-clipboard-text text-lg"></i> Pemarkahan
                     </button>
                     <!-- Nav Keputusan terbuka kepada Juri dan Admin -->
-                    <button id="nav-overview" onclick="App.switchTab('overview')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">
+                    <button id="nav-overview" onclick="App.switchTab('overview')" class="nav-tab nav-tab-inactive flex-1 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
                         <i class="ph-bold ph-chart-bar text-lg"></i> Keputusan
                     </button>
-                    <button id="nav-admin" onclick="App.switchTab('admin')" class="nav-btn hidden flex-1 py-3 px-4 text-sm font-semibold flex justify-center items-center gap-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">
+                    <button id="nav-admin" onclick="App.switchTab('admin')" class="nav-tab nav-tab-inactive hidden flex-1 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
                         <i class="ph-bold ph-gear text-lg"></i> Tetapan
                     </button>
                 </div>
@@ -133,11 +159,13 @@
         </header>
 
         <main class="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar relative">
+            <!-- Loading Overlay -->
             <div id="loading-overlay" class="absolute inset-0 bg-slate-50/80 z-[60] hidden flex-col justify-center items-center backdrop-blur-sm">
                 <div class="loader mb-2"></div>
                 <p class="text-sm font-semibold text-slate-600">Memproses data...</p>
             </div>
 
+            <!-- TAB: PEMARKAHAN -->
             <div id="view-scoring" class="fade-in max-w-3xl mx-auto space-y-6 hidden">
                 <div class="flex justify-center gap-2 mb-2 bg-slate-200 p-1 rounded-xl w-max mx-auto shadow-inner">
                     <button id="btn-score-pegawai" onclick="Scoring.setCategory('Pegawai')" class="px-6 py-2 bg-white text-blue-600 text-sm font-bold rounded-lg shadow-sm transition-all w-32">Pegawai</button>
@@ -189,6 +217,7 @@
                 </form>
             </div>
 
+            <!-- TAB: KEPUTUSAN (DASHBOARD) -->
             <div id="view-overview" class="fade-in max-w-6xl mx-auto space-y-6 hidden">
                 <div class="flex justify-center gap-2 mb-2 bg-slate-200 p-1 rounded-xl w-max mx-auto">
                     <button id="btn-dash-pegawai" onclick="Dashboard.loadData('Pegawai')" class="px-6 py-2 bg-white text-blue-600 text-sm font-bold rounded-lg shadow-sm transition-all">Pegawai</button>
@@ -209,8 +238,9 @@
                     </div>
                     
                     <div class="xl:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
-                        <div class="p-4 border-b border-slate-100 bg-slate-50">
+                        <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
                             <h3 class="font-bold text-slate-700"><i class="ph-bold ph-list-numbers"></i> Kedudukan & Markah Juri</h3>
+                            <span class="text-xs font-medium text-slate-400">*Boleh ditatal ke kanan (Scroll)</span>
                         </div>
                         <div class="overflow-x-auto flex-1 custom-scrollbar">
                             <table class="w-full text-left border-collapse text-sm whitespace-nowrap" id="leaderboard-table">
@@ -224,7 +254,9 @@
                 </div>
             </div>
 
+            <!-- TAB: TETAPAN (ADMIN ONLY) -->
             <div id="view-admin" class="fade-in max-w-6xl mx-auto space-y-6 hidden">
+                <!-- PESERTA MANAGEMENT -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col">
                     <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center rounded-t-2xl">
                         <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="ph-fill ph-users-three text-emerald-500 text-lg"></i> Pendaftaran Peserta Inovasi</h3>
@@ -280,7 +312,9 @@
                     </div>
                 </div>
 
+                <!-- JURI & KRITERIA MANAGEMENT -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                    <!-- Juri -->
                     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
                         <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
                             <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="ph-fill ph-user-circle-gear text-blue-500 text-lg"></i> Pengurusan Juri</h3>
@@ -306,6 +340,7 @@
                         </div>
                     </div>
 
+                    <!-- Kriteria -->
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                         <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2 border-b pb-2">
                             <i class="ph-fill ph-list-numbers text-orange-500"></i> Tetapan Soalan / Kriteria Baru
@@ -340,10 +375,11 @@
         </main>
         
         <footer class="bg-white border-t border-slate-200 py-3 shrink-0 text-center z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-            <p class="text-slate-500 text-xs font-medium tracking-wide">© 2026 DOA Kelantan. All rights reserved.</p>
+            <p class="text-slate-500 text-xs font-medium tracking-wide">© Hak Cipta Terpelihara DOA Kelantan.</p>
         </footer>
     </div>
 
+    <!-- MODAL EDIT JURI -->
     <div id="modal-edit-juri" class="fixed inset-0 modal-overlay z-[100] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all">
             <h3 class="text-lg font-bold text-slate-900 mb-4 border-b pb-2">Edit Maklumat Juri</h3>
@@ -364,6 +400,7 @@
         </div>
     </div>
 
+    <!-- MODAL EDIT PESERTA -->
     <div id="modal-edit-peserta" class="fixed inset-0 modal-overlay z-[100] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 transform transition-all max-h-[90vh] overflow-y-auto custom-scrollbar">
             <h3 class="text-lg font-bold text-slate-900 mb-4 border-b pb-2">Edit Maklumat Peserta</h3>
@@ -405,6 +442,7 @@
         </div>
     </div>
 
+    <!-- MODAL CONFIRM -->
     <div id="modal-confirm" class="fixed inset-0 modal-overlay z-[200] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center transform transition-all">
             <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4"><i class="ph-bold ph-warning text-2xl"></i></div>
@@ -420,7 +458,8 @@
     <div id="toast" style="background-color: #10b981;"><i class="ph-bold ph-check-circle text-lg align-middle"></i> <span class="align-middle ml-1" id="toast-msg">Mesej berjaya disimpan!</span></div>
 
     <script>
-        const GAS_URL = "https://script.google.com/macros/s/AKfycbxvv1r4IcLFwfHJNQniPWMr-xrHMzI3X41348hkiknqltwx8pgeuhi_aKq_cMq_SHy-rQ/exec"; 
+        // MASUKKAN URL APP SCRIPT ANDA DI SINI
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbyJKq37KfnWuaz90EyNzjuJ8VeR7aB7IhPPgxP_OiEhiV4sGlWRBN1olrLx6ermU-Dydw/exec"; 
         
         let currentUser = null;
         let kriteriaList = [];
@@ -428,6 +467,7 @@
         let chartInstance = null;
         let selectedPesertaId = null;
 
+        // API Handler
         const Server = {
             callApi: async (action, data) => {
                 const response = await fetch(GAS_URL, {
@@ -458,6 +498,7 @@
             resetMarkahPeserta: (id) => Server.callApi("resetMarkahPeserta", { id })
         };
 
+        // Main App Logic
         const App = {
             init: () => {
                 document.getElementById('login-form').addEventListener('submit', App.handleLogin);
@@ -466,6 +507,7 @@
                     currentUser = JSON.parse(storedUser);
                     App.showMainApp();
                 }
+                // Handle outside click for search dropdown
                 document.addEventListener('click', (e) => {
                     if (!document.getElementById('dropdown-peserta').contains(e.target) && e.target.id !== 'search-peserta') {
                         Scoring.toggleDropdown(false);
@@ -499,6 +541,7 @@
                 });
             },
             showLoading: (show) => { document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none'; },
+            
             handleLogin: async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('login-id').value.trim();
@@ -525,6 +568,7 @@
                 document.getElementById('view-login').classList.remove('hidden');
                 document.getElementById('login-form').reset();
             },
+            
             showMainApp: () => {
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('main-layout').classList.remove('hidden');
@@ -542,28 +586,36 @@
                 }
             },
             switchTab: (tab) => {
-                document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.classList.remove('text-yellow-400', 'border-yellow-400');
-                    btn.classList.add('text-slate-400', 'border-transparent');
+                // Reset all tabs to inactive classes
+                document.querySelectorAll('.nav-tab').forEach(btn => {
+                    btn.classList.remove('nav-tab-active');
+                    btn.classList.add('nav-tab-inactive');
                 });
+                // Hide all views
                 ['borang', 'overview', 'admin'].forEach(t => document.getElementById(`view-${t === 'borang'?'scoring':t}`).classList.add('hidden'));
                 
-                document.getElementById(`nav-${tab}`).classList.add('text-yellow-400', 'border-yellow-400');
-                document.getElementById(`nav-${tab}`).classList.remove('text-slate-400', 'border-transparent');
+                // Set active tab class
+                const activeBtn = document.getElementById(`nav-${tab}`);
+                activeBtn.classList.remove('nav-tab-inactive');
+                activeBtn.classList.add('nav-tab-active');
                 
+                // Show requested view and initialize
                 if(tab === 'borang') {
-                    document.getElementById('view-scoring').classList.remove('hidden'); Scoring.init();
+                    document.getElementById('view-scoring').classList.remove('hidden'); 
+                    Scoring.init();
                 } else if(tab === 'overview') {
-                    document.getElementById('view-overview').classList.remove('hidden'); Dashboard.init();
+                    document.getElementById('view-overview').classList.remove('hidden'); 
+                    Dashboard.init();
                 } else if(tab === 'admin') {
-                    document.getElementById('view-admin').classList.remove('hidden'); AdminUI.init();
+                    document.getElementById('view-admin').classList.remove('hidden'); 
+                    AdminUI.init();
                 }
             }
         };
 
         const Scoring = {
-            currentCat: "Pegawai",
-            init: () => { Scoring.setCategory("Pegawai"); },
+            currentCat: "",
+            init: () => { if(Scoring.currentCat === "") Scoring.setCategory("Pegawai"); },
             setCategory: async (kat) => {
                 Scoring.currentCat = kat;
                 document.getElementById('btn-score-pegawai').className = kat === 'Pegawai' ? "px-6 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow-sm transition-all w-32" : "px-6 py-2 bg-white text-slate-500 hover:text-slate-700 text-sm font-bold rounded-lg transition-all w-32";
@@ -575,7 +627,7 @@
                     pesertaList = pList; kriteriaList = kList;
                     Scoring.renderDropdownList(pList);
                     document.getElementById('form-markah').onsubmit = Scoring.submitScores;
-                } catch (err) { App.showToast("Ralat: " + err.message, 'error'); }
+                } catch (err) { App.showToast("Ralat memuat turun data", 'error'); }
                 App.showLoading(false);
             },
             toggleDropdown: (show) => {
@@ -671,6 +723,14 @@
                     App.showToast("Markah berjaya disimpan!"); Scoring.resetSelection(); window.scrollTo(0, 0);
                 } catch (error) { App.showToast("Gagal menyimpan markah: " + error.message, 'error'); }
                 btn.innerHTML = 'Simpan <i class="ph-bold ph-floppy-disk text-lg"></i>'; btn.disabled = false;
+            },
+            // Fungsi shortcut dari dashboard
+            quickScore: async (pesertaId, kategori) => {
+                App.switchTab('borang');
+                if (Scoring.currentCat !== kategori) {
+                    await Scoring.setCategory(kategori);
+                }
+                Scoring.selectPeserta(pesertaId);
             }
         };
 
@@ -712,12 +772,16 @@
                 data.judges.forEach(j => {
                     thHtml += `<th class="p-4 font-bold text-center" title="${j.nama}">${j.id}</th>`;
                 });
-                thHtml += `<th class="p-4 font-bold text-right bg-blue-50/50">Purata (%)</th></tr>`;
+                thHtml += `<th class="p-4 font-bold text-center bg-blue-50/50">Purata (%)</th>`;
+                // Tambah Column Tindakan Jika Juri
+                if (currentUser.role === 'juri') thHtml += `<th class="p-4 font-bold text-center border-l border-slate-100">Tindakan</th>`;
+                thHtml += `</tr>`;
                 thead.innerHTML = thHtml;
 
                 if (data.leaderboard.length === 0) {
                     top3.innerHTML = '<p class="text-center text-slate-500 text-sm italic mt-10">Tiada data wujud.</p>';
-                    tbody.innerHTML = `<tr><td colspan="${data.judges.length + 3}" class="p-4 text-center text-slate-400">Tiada rekod pemarkahan.</td></tr>`; 
+                    let colSpan = currentUser.role === 'juri' ? data.judges.length + 4 : data.judges.length + 3;
+                    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="p-4 text-center text-slate-400">Tiada rekod pemarkahan.</td></tr>`; 
                     return;
                 }
                 
@@ -732,7 +796,7 @@
                     let tr = `<tr class="hover:bg-slate-50 transition-colors">
                         <td class="p-4 font-bold text-slate-600">${i+1}</td>
                         <td class="p-4">
-                            <p class="font-bold text-slate-800">${d.tajuk}</p>
+                            <p class="font-bold text-slate-800 truncate max-w-[250px]" title="${d.tajuk}">${d.tajuk}</p>
                             <p class="text-xs text-slate-500">${d.id} • ${d.nama}</p>
                         </td>`;
                     
@@ -745,10 +809,21 @@
                         }
                     });
                     
-                    tr += `<td class="p-4 text-right bg-blue-50/50">
+                    tr += `<td class="p-4 text-center bg-blue-50/50">
                             <span class="text-base font-black text-blue-600">${d.average}</span>
-                        </td>
-                    </tr>`;
+                        </td>`;
+
+                    // Bina butang tindakan untuk Juri (Edit / Nilai)
+                    if (currentUser.role === 'juri') {
+                        const hasScored = d.juriScores[currentUser.id] !== undefined;
+                        if (hasScored) {
+                            tr += `<td class="p-4 text-center border-l border-slate-100"><button onclick="Scoring.quickScore('${d.id}', '${Dashboard.currentKategori}')" class="px-3 py-1 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1"><i class="ph-bold ph-pencil-simple"></i> Edit</button></td>`;
+                        } else {
+                            tr += `<td class="p-4 text-center border-l border-slate-100"><button onclick="Scoring.quickScore('${d.id}', '${Dashboard.currentKategori}')" class="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1"><i class="ph-bold ph-check-circle"></i> Nilai</button></td>`;
+                        }
+                    }
+                    
+                    tr += `</tr>`;
                     tbody.innerHTML += tr;
                 });
             }
@@ -763,6 +838,7 @@
                 document.getElementById('form-update-juri').onsubmit = AdminUI.submitUpdateJuri;
                 document.getElementById('form-update-peserta').onsubmit = AdminUI.submitUpdatePeserta;
                 AdminUI.togglePesertaType();
+                AdminUI.loadData();
             },
             loadData: async () => {
                 try {
